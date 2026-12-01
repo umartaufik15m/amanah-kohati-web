@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Berita } from "@/app/data";
 import type { Aspirasi } from "@/lib/aspirasi";
 import AdminAspirasi from "./AdminAspirasi";
+import AdminStatistik from "./AdminStatistik";
 
 type Form = {
   judul: string;
@@ -224,6 +225,8 @@ export default function AdminPanel({ awal, blob, aspirasi }: { awal: Berita[]; b
         </ul>
         <p className="admin__muted">Berita bawaan (yang ditulis di kode) tidak muncul di daftar ini.</p>
       </section>
+
+      <AdminStatistik />
 
       <AdminAspirasi awal={aspirasi} />
     </main>
