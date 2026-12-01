@@ -34,7 +34,7 @@ async function perkecil(file: File): Promise<File> {
 
 const kategoriList = ["Berita", "Pendaftaran", "Deklarasi", "Roadshow", "Kegiatan", "Liputan Media"];
 
-export default function AdminPanel({ awal, blob, aspirasi }: { awal: Berita[]; blob: boolean; aspirasi: Aspirasi[] }) {
+export default function AdminPanel({ awal, blob, aspirasi, galatAspirasi = [] }: { awal: Berita[]; blob: boolean; aspirasi: Aspirasi[]; galatAspirasi?: string[] }) {
   const [list, setList] = useState<Berita[]>(awal);
   const [f, setF] = useState<Form>(kosong);
   const [file, setFile] = useState<File | null>(null);
@@ -228,7 +228,7 @@ export default function AdminPanel({ awal, blob, aspirasi }: { awal: Berita[]; b
 
       <AdminStatistik />
 
-      <AdminAspirasi awal={aspirasi} />
+      <AdminAspirasi awal={aspirasi} galatAwal={galatAspirasi} />
     </main>
   );
 }

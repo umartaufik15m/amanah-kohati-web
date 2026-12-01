@@ -14,5 +14,5 @@ export const metadata: Metadata = {
 export default async function AdminPage() {
   if (!(await isAdmin())) return <AdminLogin />;
   const [berita, aspirasi] = await Promise.all([getBeritaAdmin(), getAspirasi()]);
-  return <AdminPanel awal={berita} blob={blobAktif()} aspirasi={aspirasi} />;
+  return <AdminPanel awal={berita} blob={blobAktif()} aspirasi={aspirasi.aspirasi} galatAspirasi={aspirasi.galat} />;
 }

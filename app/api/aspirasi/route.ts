@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { blobAktif } from "@/lib/news";
-import { simpanAspirasi } from "@/lib/aspirasi";
+import { aspirasiAktif, simpanAspirasi } from "@/lib/aspirasi";
 
 // Batas sederhana: maks. 5 kiriman per 10 menit per alamat IP (per instance server).
 const jejak = new Map<string, number[]>();
@@ -41,7 +40,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Terlalu banyak kiriman. Coba lagi beberapa menit lagi." }, { status: 429 });
   }
 
-  if (!blobAktif()) {
+  if (!aspirasiAktif()) {
     return NextResponse.json({ error: "Penyimpanan belum aktif. Coba lagi nanti." }, { status: 503 });
   }
 

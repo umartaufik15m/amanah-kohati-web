@@ -1,27 +1,14 @@
 import { berita } from "@/app/data";
+import { redis, redisAktif, type Cmd } from "@/lib/redis";
 
 /**
  * Statistik kunjungan sederhana, disimpan di Redis (Upstash, lewat Vercel Marketplace).
  * Sengaja tidak memakai Vercel Blob supaya kuota operasi Blob tetap aman untuk berita & aspirasi.
  */
-const URL_REDIS = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "";
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
 const P = "ak:";
 
-export const statistikAktif = () => Boolean(URL_REDIS && TOKEN);
-
-type Cmd = (string | number)[];
-async function pipeline(cmds: Cmd[]): Promise<unknown[]> {
-  const r = await fetch(`${URL_REDIS}/pipeline`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
-    body: JSON.stringify(cmds),
-    cache: "no-store",
-  });
-  if (!r.ok) throw new Error(`Redis ${r.status}`);
-  const j = (await r.json()) as { result?: unknown; error?: string }[];
-  return j.map((x) => x.result);
-}
+export const statistikAktif = redisAktif;
+const pipeline = redis;
 
 /** Tanggal (YYYY-MM-DD) menurut WIB. */
 export const tanggalWib = (ms = Date.now()) => new Date(ms + 7 * 3600_000).toISOString().slice(0, 10);

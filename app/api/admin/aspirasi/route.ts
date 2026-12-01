@@ -6,7 +6,7 @@ const tolak = () => NextResponse.json({ error: "Tidak diizinkan." }, { status: 4
 
 export async function GET() {
   if (!(await isAdmin())) return tolak();
-  return NextResponse.json({ aspirasi: await getAspirasi() });
+  return NextResponse.json(await getAspirasi());
 }
 
 export async function DELETE(req: Request) {

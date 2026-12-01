@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { isAdmin } from "@/lib/auth";
 import { blobAktif, getBeritaAdmin, hapusBerita, simpanBerita, slugify } from "@/lib/news";
 import type { Berita } from "@/app/data";
 
 function segarkan(slug?: string) {
+  revalidateTag("berita", { expire: 0 });
   revalidatePath("/");
   revalidatePath("/berita");
   revalidatePath("/sitemap.xml");

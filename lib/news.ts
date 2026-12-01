@@ -1,4 +1,5 @@
 import { del, get, list, put } from "@vercel/blob";
+import { unstable_cache } from "next/cache";
 import { berita as beritaStatis, type Berita } from "@/app/data";
 
 // Berita yang diunggah lewat /admin disimpan di Vercel Blob:
@@ -35,8 +36,12 @@ export async function getBeritaAdmin(): Promise<Berita[]> {
 }
 
 /** Semua berita: unggahan admin (terbaru di atas), lalu berita bawaan di data.ts. */
+// Hasil baca Blob di-cache (dibersihkan saat admin menyimpan/menghapus berita) supaya
+// halaman publik tidak memanggil list() Blob setiap kali dibuka. Kuota operasi Blob terbatas.
+const beritaAdminCache = unstable_cache(getBeritaAdmin, ["berita-admin"], { tags: ["berita"], revalidate: 6 * 3600 });
+
 export async function getSemuaBerita(): Promise<Berita[]> {
-  const admin = await getBeritaAdmin();
+  const admin = await beritaAdminCache();
   const slugs = new Set(admin.map((b) => b.slug));
   return [...admin, ...beritaStatis.filter((b) => !slugs.has(b.slug))];
 }

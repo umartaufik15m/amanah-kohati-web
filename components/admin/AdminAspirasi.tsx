@@ -7,15 +7,20 @@ const waktu = (iso: string) =>
   new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 
 /** Daftar aspirasi kader di halaman admin. */
-export default function AdminAspirasi({ awal }: { awal: Aspirasi[] }) {
+export default function AdminAspirasi({ awal, galatAwal = [] }: { awal: Aspirasi[]; galatAwal?: string[] }) {
   const [list, setList] = useState(awal);
+  const [galat, setGalat] = useState<string[]>(galatAwal);
   const [cari, setCari] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function muatUlang() {
     setBusy(true);
     const r = await fetch("/api/admin/aspirasi", { cache: "no-store" });
-    if (r.ok) setList((await r.json()).aspirasi);
+    if (r.ok) {
+      const j = await r.json();
+      setList(j.aspirasi ?? []);
+      setGalat(j.galat ?? []);
+    }
     setBusy(false);
   }
 
@@ -49,6 +54,9 @@ export default function AdminAspirasi({ awal }: { awal: Aspirasi[] }) {
           <button onClick={unduhCsv} disabled={!list.length}>Unduh CSV</button>
         </div>
       </div>
+      {galat.map((g) => (
+        <p key={g} className="admin__warn">{g}</p>
+      ))}
       {list.length > 0 && (
         <input className="admin__search" placeholder="Cari nama, cabang, atau isi pesan…" value={cari} onChange={(e) => setCari(e.target.value)} />
       )}
