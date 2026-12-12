@@ -329,11 +329,25 @@ function Status({ t }: { t: Tiket }) {
   );
 }
 
+function Pengumuman({ info }: { info: { judul: string; teks: string } }) {
+  const baris = (t: string) =>
+    t.split(/(\*\*[^*]+\*\*)/).map((x, i) => (x.startsWith("**") && x.endsWith("**") ? <b key={i}>{x.slice(2, -2)}</b> : x));
+  return (
+    <aside className="pl-info pl-umum" role="note">
+      <b className="pl-umum__judul">{info.judul}</b>
+      {info.teks.split(/\n{2,}/).map((p, i) => (
+        <p key={i}>{baris(p)}</p>
+      ))}
+    </aside>
+  );
+}
+
 export default function PulangApp() {
   const [muat, setMuat] = useState(true);
   const [akun, setAkun] = useState<Akun | null>(null);
   const [tiket, setTiket] = useState<Tiket | null>(null);
   const [edit, setEdit] = useState(false);
+  const [info, setInfo] = useState<{ judul: string; teks: string } | null>(null);
   const [galat, setGalat] = useState("");
 
   async function segarkan() {
@@ -344,6 +358,7 @@ export default function PulangApp() {
       if (!r.ok) throw new Error(j.error);
       setAkun(j.akun);
       setTiket(j.tiket);
+      setInfo(j.info ?? null);
     } catch (e) {
       setGalat((e as Error).message || "Gagal memuat.");
     } finally {
@@ -366,6 +381,7 @@ export default function PulangApp() {
 
   return (
     <div className="pl-grid">
+      {info && <Pengumuman info={info} />}
       <div className="pl-card pl-akun">
         <div>
           <small>Masuk sebagai</small>

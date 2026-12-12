@@ -1,5 +1,5 @@
 import { isAdmin } from "@/lib/auth";
-import { bacaLog, catat, hapusPeserta, hapusSemuaNik, normalWa, pendaftaranDibuka, pulangSiap, pulangTerbuka, resetPin, semuaData, ubahAkun, setPendaftaran, ubahMassal } from "@/lib/pulang";
+import { bacaLog, getInfo, setInfo, catat, hapusPeserta, hapusSemuaNik, normalWa, pendaftaranDibuka, pulangSiap, pulangTerbuka, resetPin, semuaData, ubahAkun, setPendaftaran, ubahMassal } from "@/lib/pulang";
 import { json } from "@/lib/pulang-api";
 
 export const dynamic = "force-dynamic";
@@ -8,8 +8,8 @@ const tolak = () => json({ error: "Tidak diizinkan." }, 401);
 export async function GET() {
   if (!(await isAdmin())) return tolak();
   if (!pulangSiap()) return json({ aktif: false });
-  const [data, buka, log] = await Promise.all([semuaData(false), pendaftaranDibuka(), bacaLog()]);
-  return json({ aktif: true, terbuka: pulangTerbuka(), buka, data, log });
+  const [data, buka, log, info] = await Promise.all([semuaData(false), pendaftaranDibuka(), bacaLog(), getInfo()]);
+  return json({ aktif: true, terbuka: pulangTerbuka(), buka, data, log, info });
 }
 
 export async function POST(req: Request) {
@@ -47,6 +47,10 @@ export async function POST(req: Request) {
       await catat(`ubah kamar ${was[0].slice(0, 5)}••••`);
       return json({ ok: true });
     }
+    case "info":
+      await setInfo({ aktif: b.aktif, judul: b.judul, teks: b.teks });
+      await catat(`ubah pengumuman (${b.aktif === false ? "dimatikan" : "aktif"})`);
+      return json({ ok: true });
     case "hapus":
       for (const w of was) await hapusPeserta(w);
       await catat(`hapus ${was.length} peserta`);

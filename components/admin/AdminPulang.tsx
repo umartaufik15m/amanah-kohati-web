@@ -55,6 +55,7 @@ export default function AdminPulang() {
   const [pilih, setPilih] = useState<Set<string>>(new Set());
   const [ubah, setUbah] = useState({ status: "", maskapai: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" });
   const [pesan, setPesan] = useState("");
+  const [info, setInfo] = useState({ aktif: true, judul: "", teks: "" });
 
   async function muat() {
     setSt("muat");
@@ -67,6 +68,7 @@ export default function AdminPulang() {
       setBuka(j.buka);
       setTerbuka(j.terbuka);
       setLog(j.log);
+      setInfo(j.info);
       setSt("ok");
     } catch {
       setSt("gagal");
@@ -183,6 +185,11 @@ export default function AdminPulang() {
     }
   }
 
+  async function simpanInfo() {
+    await post({ aksi: "info", ...info });
+    setPesan("Pengumuman disimpan. Peserta melihatnya setelah memuat ulang halaman.");
+  }
+
   async function hapusNik() {
     if (!confirm("Hapus SEMUA NIK dari sistem? Tindakan ini tidak bisa dibatalkan. Lakukan setelah semua tiket terbit/perjalanan selesai.")) return;
     const j = await post({ aksi: "hapusNik" });
@@ -251,6 +258,22 @@ export default function AdminPulang() {
               {buka ? "Tutup pendaftaran" : "Buka pendaftaran"}
             </button>
           </p>
+
+          <details style={{ marginBottom: 14 }}>
+            <summary>
+              <b>Pengumuman di akun peserta</b> · {info.aktif ? "tampil" : "dimatikan"}
+            </summary>
+            <div className="plad-info">
+              <label>
+                <input type="checkbox" checked={info.aktif} onChange={(e) => setInfo((v) => ({ ...v, aktif: e.target.checked }))} /> Tampilkan di akun peserta
+              </label>
+              <input value={info.judul} onChange={(e) => setInfo((v) => ({ ...v, judul: e.target.value }))} placeholder="Judul" maxLength={80} />
+              <textarea rows={9} value={info.teks} onChange={(e) => setInfo((v) => ({ ...v, teks: e.target.value }))} placeholder="Isi pengumuman. Pisahkan paragraf dengan baris kosong. **teks** untuk tebal." />
+              <button className="btn btn--small" onClick={simpanInfo}>
+                Simpan pengumuman
+              </button>
+            </div>
+          </details>
 
           <div className="plad-tools">
             <input placeholder="Cari nama / WA / cabang" value={f.q} onChange={set("q")} />

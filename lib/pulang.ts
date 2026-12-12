@@ -16,6 +16,32 @@ const K_AKUN = "ak:pl:akun";
 const K_TIKET = "ak:pl:tiket";
 const K_LOG = "ak:pl:log";
 const K_BUKA = "ak:pl:buka";
+const K_INFO = "ak:pl:info";
+
+export type Info = { aktif: boolean; judul: string; teks: string };
+export const INFO_AWAL: Info = {
+  aktif: true,
+  judul: "Pengumuman Panitia",
+  teks: "Selamat sore, Ketum-ketum. 🌿\n\nJangan lupa makan, ya. Makanan sudah tersedia di ruang tengah, tepat setelah pintu resepsionis. Kalau belum tersedia, jangan sungkan bertanya ke panitia.\n\nHari ini kita fokus di forum sampai pemilihan di Pleno 4. **Jadwal kepulangan baru diumumkan setelah pemilihan selesai**, jadi belum ada keberangkatan sebelum Pleno 4. 🙏🏻\n\n#AmanahKOHATIUntukPerempuanIndonesia",
+};
+export async function getInfo(): Promise<Info> {
+  const [raw] = await redis([["GET", K_INFO]]);
+  if (!raw) return INFO_AWAL;
+  try {
+    return JSON.parse(String(raw)) as Info;
+  } catch {
+    return INFO_AWAL;
+  }
+}
+export async function setInfo(i: Partial<Info>) {
+  const lama = await getInfo();
+  const baru: Info = {
+    aktif: i.aktif ?? lama.aktif,
+    judul: i.judul !== undefined ? bersih(i.judul, 80) : lama.judul,
+    teks: i.teks !== undefined ? String(i.teks).slice(0, 2000) : lama.teks,
+  };
+  await redis([["SET", K_INFO, JSON.stringify(baru)]]);
+}
 export const COOKIE_PULANG = "amanah_pulang";
 const MAX_AGE = 60 * 60 * 24 * 14;
 

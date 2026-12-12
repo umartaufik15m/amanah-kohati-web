@@ -701,3 +701,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .cari__list li { padding: 12px; }
 }
 .pl-brand { color: #fff; font-weight: 700; font-size: 14px; letter-spacing: .04em; }
+.pl-umum { display: grid; gap: 8px; border-left: 4px solid var(--ungu); background: #fff; box-shadow: var(--shadow); border-radius: 14px; color: var(--ink); padding: 16px 18px; }
+.pl-umum__judul { font-family: var(--display); font-size: 17px; color: var(--ungu); }
+.pl-umum p { font-size: 15px; line-height: 1.6; }
+.plad-info { display: grid; gap: 8px; margin-top: 10px; }
+.plad-info input[type="text"], .plad-info input:not([type]), .plad-info textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; width: 100%; }
