@@ -94,9 +94,6 @@ function gambar(c: CanvasRenderingContext2D, t: number, img: ImageBitmap | HTMLI
   c.fillStyle = g;
   c.fillRect(0, 3000, DW, DH - 3000);
 
-  // bunga berputar belakang (pojok kanan bawah)
-  bungaPutar(c, FOTO.x + FOTO.w - 20, FOTO.y + FOTO.h - 40, 700, (t / DURASI) * Math.PI * 2, 0.92);
-
   // bunga berputar belakang (sisi kiri)
   bungaPutar(c, FOTO.x + 10, FOTO.y + FOTO.h * 0.6, 560, -(t / DURASI) * Math.PI * 2, 0.92);
 
