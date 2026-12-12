@@ -654,3 +654,49 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .plad-bulk { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; padding: 12px; background: var(--pink-soft); border-radius: 12px; margin: 12px 0; }
 .plad-bulk input, .plad-bulk select { font: inherit; font-size: 14px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; }
 .admin > #kepulangan { max-width: 1240px; }
+
+/* ---- /pulang: penyempurnaan tampilan ---- */
+.pl-dl dd { margin: 0; }
+.pl-dl { background: var(--green-soft); border-radius: 14px; padding: 16px 18px; }
+.pl-eyebrow, .pl .eyebrow { font-size: 12px; letter-spacing: .14em; }
+.pl-card { transition: box-shadow .2s; }
+.pl input:focus-visible, .pl select:focus-visible, .pl textarea:focus-visible { outline: 3px solid rgba(102,168,84,.35); outline-offset: 1px; border-color: var(--hijau); }
+.pl-steps { position: relative; }
+.pl-steps li { position: relative; }
+.pl-steps span { position: relative; z-index: 1; }
+.pl-steps li:not(:first-child)::before { content: ""; position: absolute; top: 16px; right: 50%; width: 100%; height: 3px; background: var(--line); }
+.pl-steps li.is-done::before, .pl-steps li.is-now::before { background: var(--green-mid); }
+.pl-steps .is-done span::after { content: ""; }
+.pl-akun__aksi .btn { min-height: 40px; }
+.pl-bantuan .btn { min-height: 44px; }
+
+@media (max-width: 640px) {
+  .pl { padding-bottom: 48px; }
+  .pl-head { padding: 10px 16px; }
+  .pl-logo img { height: 32px; }
+  .pl-body { padding-top: 20px; gap: 14px; }
+  .pl-h1 { font-size: 27px; }
+  .pl-lead { font-size: 15px; line-height: 1.55; }
+  .pl-card { padding: 20px 16px; border-radius: 18px; gap: 12px; }
+  .pl-h2 { font-size: 20px; }
+  .pl-tabs button { padding: 12px 8px; font-size: 15px; }
+  /* input 16px agar iOS tidak zoom, area sentuh >= 48px */
+  .pl .aspirasi__form input, .pl .aspirasi__form select, .pl .aspirasi__form textarea, .pl .cari input { font-size: 16px; min-height: 48px; }
+  .pl .aspirasi__form textarea { min-height: 88px; }
+  .pl .aspirasi__form label { font-size: 14px; }
+  .pl .btn { width: 100%; min-height: 50px; font-size: 16px; }
+  .pl-akun { gap: 12px; }
+  .pl-akun b { font-size: 20px; }
+  .pl-akun__aksi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .pl-akun__aksi .btn { min-height: 42px; font-size: 14px; }
+  .pl-steps { gap: 2px; }
+  .pl-steps span { width: 32px; height: 32px; }
+  .pl-steps li { font-size: 10.5px; line-height: 1.25; }
+  .pl-steps li:not(:first-child)::before { top: 15px; }
+  .pl-dl { padding: 14px; }
+  .pl-dl dt { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .pl-dl dd { font-size: 15px; }
+  .pl-bantuan { flex-direction: column; align-items: stretch; text-align: center; gap: 8px; }
+  .cari__list { max-height: 240px; }
+  .cari__list li { padding: 12px; }
+}
