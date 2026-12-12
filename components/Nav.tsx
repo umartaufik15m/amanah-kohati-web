@@ -11,6 +11,7 @@ const links = [
   { href: "/#program", label: "Program" },
   { href: "/#aspirasi", label: "Aspirasi" },
   { href: "/#dukung", label: "Dukung" },
+  { href: "/twibbon", label: "Twibbon" },
 ];
 
 export default function Nav() {

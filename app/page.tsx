@@ -72,6 +72,7 @@ export default async function Page() {
                 <div className="hero__cta">
                   <a href="#profil" className="btn btn--pink">Kenali Profil</a>
                   <a href="#gagasan" className="btn btn--ghost-pink">Baca Gagasan</a>
+                  <a href="/twibbon" className="btn btn--ghost-pink">Pasang Twibbon</a>
                 </div>
               </Reveal>
             </div>
@@ -351,7 +352,8 @@ export default async function Page() {
                 <span>{profil.peran} · {profil.periode}</span>
               </div>
               <div className="closing__cta">
-                <a href={`https://instagram.com/${profil.kontak.instagram}`} target="_blank" rel="noreferrer" className="btn btn--pink">Ikuti @{profil.kontak.instagram}</a>
+                <a href="/twibbon" className="btn btn--pink">Pasang Twibbon</a>
+                <a href={`https://instagram.com/${profil.kontak.instagram}`} target="_blank" rel="noreferrer" className="btn btn--ghost-pink">Ikuti @{profil.kontak.instagram}</a>
                 <a href={`https://instagram.com/${profil.kontak.instagramPribadi}`} target="_blank" rel="noreferrer" className="btn btn--ghost-pink">Ikuti @{profil.kontak.instagramPribadi}</a>
               </div>
             </div>

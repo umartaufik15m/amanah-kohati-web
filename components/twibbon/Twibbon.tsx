@@ -9,7 +9,7 @@ const CW = 1080;
 const CH = 1920;
 const S = CW / DW;
 const HIJAU = "#4A9D48";
-const FOTO = { x: 150, y: 930, w: 1700, h: 2200, r: 70 };
+const FOTO = { x: 150, y: 930, w: 1700, h: 2020, r: 70 };
 const DURASI = 11;
 
 type Seg = [string, 0 | 1];
@@ -96,15 +96,15 @@ function gambar(c: CanvasRenderingContext2D, t: number, img: ImageBitmap | HTMLI
     c.fillRect(FOTO.x, FOTO.y, FOTO.w, FOTO.h);
     c.fillStyle = "#B7D3A4";
     c.beginPath();
-    c.arc(1000, 1650, 260, 0, Math.PI * 2);
+    c.arc(1000, 1600, 260, 0, Math.PI * 2);
     c.fill();
     c.beginPath();
-    c.ellipse(1000, 2500, 520, 430, 0, Math.PI, 0);
+    c.ellipse(1000, 2400, 520, 430, 0, Math.PI, 0);
     c.fill();
     c.fillStyle = HIJAU;
     c.font = '700 84px "Mona Sans", system-ui, sans-serif';
     c.textAlign = "center";
-    c.fillText("Pilih fotomu", 1000, 2980);
+    c.fillText("Pilih fotomu", 1000, 2800);
     c.textAlign = "left";
   }
   const f = c.createLinearGradient(0, FOTO.y, 0, FOTO.y + 220);
@@ -149,6 +149,16 @@ function gambar(c: CanvasRenderingContext2D, t: number, img: ImageBitmap | HTMLI
     });
     c.globalAlpha = 1;
   }
+
+  // nama kandidat
+  c.textAlign = "center";
+  c.fillStyle = "#1D2B22";
+  c.font = '700 84px "Mona Sans", system-ui, sans-serif';
+  c.fillText("Dini Asmiatul Amanah, M.Pd", 1000, 3070);
+  c.fillStyle = HIJAU;
+  c.font = '600 54px "Mona Sans", system-ui, sans-serif';
+  c.fillText("Calon Ketua Umum KOHATI PB HMI 2027–2029", 1000, 3150);
+  c.textAlign = "left";
 
   // pita bawah
   c.fillStyle = HIJAU;
