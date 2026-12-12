@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { redis, redisAktif } from "@/lib/redis";
-import { BADKO_CABANG, GELAR, PENGINAPAN, STATUS_PESERTA, STATUS_TIKET, TITIK_BERANGKAT, cariBadko, type StatusTiket } from "@/lib/pulang-data";
+import { BADKO_CABANG, GELAR, PENGINAPAN, PENGINAPAN_LAIN, STATUS_PESERTA, STATUS_TIKET, TITIK_BERANGKAT, cariBadko, type StatusTiket } from "@/lib/pulang-data";
 
 /**
  * Pendaftaran kepulangan peserta Munas.
@@ -142,14 +142,18 @@ export function validasiAkun(b: Record<string, unknown>) {
   const nama = bersih(b.nama, 80);
   const cabang = bersih(b.cabang, 100);
   const status = bersih(b.status, 20);
-  const penginapan = bersih(b.penginapan, 40);
+  let penginapan = bersih(b.penginapan, 40);
   const kamar = bersih(b.kamar, 20);
   const pin = String(b.pin ?? "");
   if (!wa) return { galat: "Nomor WhatsApp tidak valid." };
   if (nama.length < 3) return { galat: "Nama wajib diisi." };
   if (!BADKO_CABANG.some((x) => x.cabang.includes(cabang))) return { galat: "Pilih asal cabang dari daftar." };
   if (!(STATUS_PESERTA as readonly string[]).includes(status)) return { galat: "Pilih status peserta." };
-  if (!(PENGINAPAN as readonly string[]).includes(penginapan)) return { galat: "Pilih penginapan." };
+  if (penginapan === PENGINAPAN_LAIN) {
+    const lain = bersih(b.penginapanLain, 60);
+    if (lain.length < 3) return { galat: "Tulis nama penginapanmu." };
+    penginapan = `${PENGINAPAN_LAIN}: ${lain}`;
+  } else if (!(PENGINAPAN as readonly string[]).includes(penginapan)) return { galat: "Pilih penginapan." };
   if (!kamar) return { galat: "Nomor kamar wajib diisi." };
   if (!/^\d{6}$/.test(pin)) return { galat: "PIN harus 6 digit angka." };
   return { data: { wa, nama, cabang, badko: cariBadko(cabang), status, penginapan, kamar, pin } };
@@ -192,13 +196,18 @@ export async function resetPin(wa: string, pinBaru: string) {
   return true;
 }
 
-export async function ubahAkun(wa: string, isi: { penginapan?: string; kamar?: string }) {
+export async function ubahAkun(wa: string, isi: { penginapan?: string; penginapanLain?: string; kamar?: string }) {
   const [raw] = await redis([["HGET", K_AKUN, wa]]);
   if (!raw) return "Akun tidak ditemukan.";
   const a = JSON.parse(String(raw)) as Akun;
   if (isi.penginapan !== undefined) {
-    if (!(PENGINAPAN as readonly string[]).includes(isi.penginapan)) return "Penginapan tidak valid.";
-    a.penginapan = isi.penginapan;
+    if (isi.penginapan === PENGINAPAN_LAIN) {
+      const lain = bersih(isi.penginapanLain, 60);
+      if (lain.length < 3) return "Tulis nama penginapannya.";
+      a.penginapan = `${PENGINAPAN_LAIN}: ${lain}`;
+    } else if ((PENGINAPAN as readonly string[]).includes(isi.penginapan)) a.penginapan = isi.penginapan;
+    else if (isi.penginapan.startsWith(`${PENGINAPAN_LAIN}: `)) a.penginapan = bersih(isi.penginapan, 70);
+    else return "Penginapan tidak valid.";
   }
   if (isi.kamar !== undefined) {
     const k = bersih(isi.kamar, 20);

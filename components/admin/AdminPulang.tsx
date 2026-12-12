@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BADKO_CABANG, PENGINAPAN, STATUS_PESERTA, STATUS_TIKET, TITIK_BERANGKAT } from "@/lib/pulang-data";
+import { BADKO_CABANG, PENGINAPAN, PENGINAPAN_LAIN, STATUS_PESERTA, STATUS_TIKET, TITIK_BERANGKAT } from "@/lib/pulang-data";
 
 type Tiket = {
   dari: string;
@@ -83,7 +83,7 @@ export default function AdminPulang() {
       if (q && !`${r.nama} ${r.wa} ${r.cabang} ${t?.namaKtp ?? ""}`.toLowerCase().includes(q)) return false;
       if (f.peserta && r.status !== f.peserta) return false;
       if (f.badko && r.badko !== f.badko) return false;
-      if (f.penginapan && r.penginapan !== f.penginapan) return false;
+      if (f.penginapan && (f.penginapan === PENGINAPAN_LAIN ? !r.penginapan.startsWith(PENGINAPAN_LAIN) : r.penginapan !== f.penginapan)) return false;
       if (f.status === "__belum") return !t;
       if (f.status && t?.status !== f.status) return false;
       if (f.dari && t?.dari !== f.dari) return false;
@@ -160,14 +160,23 @@ export default function AdminPulang() {
   }
 
   async function ubahKamar(r: Baris) {
-    const inap = prompt(`Penginapan ${r.nama}:\n${PENGINAPAN.map((x, i) => `${i + 1} = ${x}`).join("\n")}\n\nKetik nomornya (kosongkan = tetap ${r.penginapan}):`);
+    const daftar = [...PENGINAPAN, PENGINAPAN_LAIN];
+    const inap = prompt(`Penginapan ${r.nama} sekarang: ${r.penginapan}\n\n${daftar.map((x, i) => `${i + 1} = ${x}`).join("\n")}\n\nKetik nomornya (kosongkan = tidak diubah):`);
     if (inap === null) return;
-    const pil = inap.trim() ? PENGINAPAN[Number(inap) - 1] : r.penginapan;
-    if (!pil) return alert("Pilihan penginapan tidak valid.");
+    let pil = r.penginapan;
+    let lain = "";
+    if (inap.trim()) {
+      pil = daftar[Number(inap) - 1];
+      if (!pil) return alert("Pilihan penginapan tidak valid.");
+      if (pil === PENGINAPAN_LAIN) {
+        lain = prompt("Nama penginapan:") ?? "";
+        if (!lain) return;
+      }
+    }
     const kamar = prompt(`Nomor kamar baru ${r.nama}:`, r.kamar);
     if (kamar === null) return;
     try {
-      await post({ aksi: "ubahAkun", was: [r.wa], penginapan: pil, kamar });
+      await post({ aksi: "ubahAkun", was: [r.wa], penginapan: pil, penginapanLain: lain, kamar });
       muat();
     } catch (e) {
       alert((e as Error).message);
@@ -279,6 +288,7 @@ export default function AdminPulang() {
               {PENGINAPAN.map((s) => (
                 <option key={s}>{s}</option>
               ))}
+              <option value={PENGINAPAN_LAIN}>Lainnya</option>
             </select>
             <button onClick={() => setF({ q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", penginapan: "" })}>Reset filter</button>
           </div>

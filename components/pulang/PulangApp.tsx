@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Cari, { type Opsi } from "./Cari";
-import { BADKO_CABANG, BANDARA, GELAR, KONTAK_UMAR, PENGINAPAN, STATUS_PESERTA, TITIK_BERANGKAT } from "@/lib/pulang-data";
+import { BADKO_CABANG, BANDARA, GELAR, KONTAK_UMAR, PENGINAPAN, PENGINAPAN_LAIN, STATUS_PESERTA, TITIK_BERANGKAT } from "@/lib/pulang-data";
 
 type Akun = { wa: string; nama: string; badko: string; cabang: string; status: string; penginapan: string; kamar: string };
 type Tiket = {
@@ -45,7 +45,7 @@ function TombolUmar({ teks = "Hubungi Umar", pesan = "Halo Kak Umar, saya pesert
 // ---------------- Masuk / Daftar ----------------
 function Gerbang({ selesai }: { selesai: () => void }) {
   const [mode, setMode] = useState<"masuk" | "daftar">("masuk");
-  const [f, setF] = useState({ wa: "", pin: "", pin2: "", nama: "", cabang: "", status: "", penginapan: "", kamar: "", website: "" });
+  const [f, setF] = useState({ wa: "", pin: "", pin2: "", nama: "", cabang: "", status: "", penginapan: "", penginapanLain: "", kamar: "", website: "" });
   const [galat, setGalat] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((v) => ({ ...v, [k]: e.target.value }));
@@ -108,9 +108,16 @@ function Gerbang({ selesai }: { selesai: () => void }) {
                   {PENGINAPAN.map((s) => (
                     <option key={s}>{s}</option>
                   ))}
+                  <option value={PENGINAPAN_LAIN}>Lainnya (tulis sendiri)</option>
                 </select>
               </label>
             </div>
+            {f.penginapan === PENGINAPAN_LAIN && (
+              <label>
+                Nama penginapan
+                <input value={f.penginapanLain} onChange={set("penginapanLain")} required maxLength={60} placeholder="Contoh: Hotel Bukit Randu" />
+              </label>
+            )}
             <label>
               Nomor kamar
               <input value={f.kamar} onChange={set("kamar")} required maxLength={20} />

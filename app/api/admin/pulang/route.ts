@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     }
     case "ubahAkun": {
       if (was.length !== 1) return json({ error: "Data tidak valid." }, 400);
-      const gagal = await ubahAkun(was[0], { penginapan: b.penginapan, kamar: b.kamar });
+      const gagal = await ubahAkun(was[0], { penginapan: b.penginapan, penginapanLain: b.penginapanLain, kamar: b.kamar });
       if (gagal) return json({ error: gagal }, 400);
       await catat(`ubah kamar ${was[0].slice(0, 5)}••••`);
       return json({ ok: true });
