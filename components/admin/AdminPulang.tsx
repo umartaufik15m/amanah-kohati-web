@@ -159,6 +159,21 @@ export default function AdminPulang() {
     alert(`PIN ${r.nama} diganti. Kirimkan PIN baru lewat WA pribadi.`);
   }
 
+  async function ubahKamar(r: Baris) {
+    const inap = prompt(`Penginapan ${r.nama}:\n${PENGINAPAN.map((x, i) => `${i + 1} = ${x}`).join("\n")}\n\nKetik nomornya (kosongkan = tetap ${r.penginapan}):`);
+    if (inap === null) return;
+    const pil = inap.trim() ? PENGINAPAN[Number(inap) - 1] : r.penginapan;
+    if (!pil) return alert("Pilihan penginapan tidak valid.");
+    const kamar = prompt(`Nomor kamar baru ${r.nama}:`, r.kamar);
+    if (kamar === null) return;
+    try {
+      await post({ aksi: "ubahAkun", was: [r.wa], penginapan: pil, kamar });
+      muat();
+    } catch (e) {
+      alert((e as Error).message);
+    }
+  }
+
   async function hapusNik() {
     if (!confirm("Hapus SEMUA NIK dari sistem? Tindakan ini tidak bisa dibatalkan. Lakukan setelah semua tiket terbit/perjalanan selesai.")) return;
     const j = await post({ aksi: "hapusNik" });
@@ -387,7 +402,7 @@ export default function AdminPulang() {
                       )}
                     </td>
                     <td>
-                      <button onClick={() => resetPin(r)}>Reset PIN</button>
+                      <button onClick={() => ubahKamar(r)}>Ubah kamar</button> <button onClick={() => resetPin(r)}>Reset PIN</button>
                     </td>
                   </tr>
                 ))}

@@ -192,6 +192,23 @@ export async function resetPin(wa: string, pinBaru: string) {
   return true;
 }
 
+export async function ubahAkun(wa: string, isi: { penginapan?: string; kamar?: string }) {
+  const [raw] = await redis([["HGET", K_AKUN, wa]]);
+  if (!raw) return "Akun tidak ditemukan.";
+  const a = JSON.parse(String(raw)) as Akun;
+  if (isi.penginapan !== undefined) {
+    if (!(PENGINAPAN as readonly string[]).includes(isi.penginapan)) return "Penginapan tidak valid.";
+    a.penginapan = isi.penginapan;
+  }
+  if (isi.kamar !== undefined) {
+    const k = bersih(isi.kamar, 20);
+    if (!k) return "Nomor kamar wajib diisi.";
+    a.kamar = k;
+  }
+  await redis([["HSET", K_AKUN, wa, JSON.stringify(a)]]);
+  return null;
+}
+
 // ---------- tiket ----------
 const BISA_DIUBAH: StatusTiket[] = ["Terdaftar", "Ditolak"];
 

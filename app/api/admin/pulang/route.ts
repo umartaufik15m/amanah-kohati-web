@@ -1,5 +1,5 @@
 import { isAdmin } from "@/lib/auth";
-import { bacaLog, catat, hapusPeserta, hapusSemuaNik, normalWa, pendaftaranDibuka, pulangSiap, pulangTerbuka, resetPin, semuaData, setPendaftaran, ubahMassal } from "@/lib/pulang";
+import { bacaLog, catat, hapusPeserta, hapusSemuaNik, normalWa, pendaftaranDibuka, pulangSiap, pulangTerbuka, resetPin, semuaData, ubahAkun, setPendaftaran, ubahMassal } from "@/lib/pulang";
 import { json } from "@/lib/pulang-api";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +39,13 @@ export async function POST(req: Request) {
       const ok = await resetPin(was[0], pin);
       if (ok) await catat(`reset PIN ${was[0].slice(0, 5)}••••`);
       return json({ ok });
+    }
+    case "ubahAkun": {
+      if (was.length !== 1) return json({ error: "Data tidak valid." }, 400);
+      const gagal = await ubahAkun(was[0], { penginapan: b.penginapan, kamar: b.kamar });
+      if (gagal) return json({ error: gagal }, 400);
+      await catat(`ubah kamar ${was[0].slice(0, 5)}••••`);
+      return json({ ok: true });
     }
     case "hapus":
       for (const w of was) await hapusPeserta(w);
