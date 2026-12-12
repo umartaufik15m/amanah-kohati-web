@@ -1,5 +1,5 @@
 import { isAdmin } from "@/lib/auth";
-import { bacaLog, getInfo, setInfo, catat, hapusPeserta, hapusSemuaNik, normalWa, pendaftaranDibuka, pulangSiap, pulangTerbuka, resetPin, semuaData, ubahAkun, setPendaftaran, ubahMassal } from "@/lib/pulang";
+import { bacaLog, catatCheckin, getCfgCheckin, hapusCheckin, semuaCheckin, setCfgCheckin, getInfo, setInfo, catat, hapusPeserta, hapusSemuaNik, normalWa, pendaftaranDibuka, pulangSiap, pulangTerbuka, resetPin, semuaData, ubahAkun, setPendaftaran, ubahMassal } from "@/lib/pulang";
 import { json } from "@/lib/pulang-api";
 
 export const dynamic = "force-dynamic";
@@ -8,8 +8,8 @@ const tolak = () => json({ error: "Tidak diizinkan." }, 401);
 export async function GET() {
   if (!(await isAdmin())) return tolak();
   if (!pulangSiap()) return json({ aktif: false });
-  const [data, buka, log, info] = await Promise.all([semuaData(false), pendaftaranDibuka(), bacaLog(), getInfo()]);
-  return json({ aktif: true, terbuka: pulangTerbuka(), buka, data, log, info });
+  const [data, buka, log, info, cfgCi, hadir] = await Promise.all([semuaData(false), pendaftaranDibuka(), bacaLog(), getInfo(), getCfgCheckin(), semuaCheckin()]);
+  return json({ aktif: true, terbuka: pulangTerbuka(), buka, data, log, info, cfgCi, hadir });
 }
 
 export async function POST(req: Request) {
@@ -50,6 +50,18 @@ export async function POST(req: Request) {
     case "info":
       await setInfo({ aktif: b.aktif, judul: b.judul, teks: b.teks });
       await catat(`ubah pengumuman (${b.aktif === false ? "dimatikan" : "aktif"})`);
+      return json({ ok: true });
+    case "cfgCheckin":
+      await setCfgCheckin({ aktif: b.aktif, judul: b.judul, lat: b.lat, lng: b.lng, radius: b.radius, buka: b.buka, tutup: b.tutup });
+      await catat(`atur check-in (${b.aktif === false ? "dimatikan" : "diatur"})`);
+      return json({ ok: true });
+    case "tandaiHadir":
+      for (const w of was) await (b.hadir === false ? hapusCheckin(w) : catatCheckin(w, true));
+      await catat(`${b.hadir === false ? "batal tandai" : "tandai hadir manual"} ${was.length} peserta`);
+      return json({ ok: true });
+    case "hapusCheckin":
+      await hapusCheckin();
+      await catat("hapus semua data check-in");
       return json({ ok: true });
     case "hapus":
       for (const w of was) await hapusPeserta(w);

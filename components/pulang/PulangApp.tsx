@@ -489,6 +489,66 @@ function FormPin({ selesai, batal }: { selesai: () => void; batal: () => void })
   );
 }
 
+type DataCi = { judul: string; status: "belum" | "buka" | "tutup"; radius: number; buka: string; tutup: string; waktu: string | null };
+const jamWib = (iso: string) => new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).replace(".", ":");
+
+function CheckIn({ d, selesai }: { d: DataCi; selesai: (waktu: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [galat, setGalat] = useState("");
+  const [setuju, setSetuju] = useState(false);
+
+  function cek() {
+    setGalat("");
+    if (!navigator.geolocation) return setGalat("Browser ini tidak mendukung lokasi. Hubungi Umar untuk dicatat manual.");
+    setBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      async (p) => {
+        try {
+          const j = await kirim("/api/pulang/checkin", { lat: p.coords.latitude, lng: p.coords.longitude, akurasi: p.coords.accuracy });
+          selesai(j.waktu);
+        } catch (e) {
+          setGalat((e as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      },
+      (e) => {
+        setBusy(false);
+        setGalat(e.code === 1 ? "Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini di pengaturan browser, lalu coba lagi. Atau hubungi Umar." : "Lokasi belum terbaca. Pastikan GPS aktif dan coba lagi di dekat jendela atau area terbuka.");
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+    );
+  }
+
+  return (
+    <div className="pl-card">
+      <h2 className="pl-h2">{d.judul}</h2>
+      {d.waktu ? (
+        <p className="pl-info">✓ Check-in tercatat pukul {jamWib(d.waktu)} WIB. Terima kasih.</p>
+      ) : d.status === "belum" ? (
+        <p className="pl-muted">Check-in belum dibuka{d.buka ? `, dibuka pukul ${jamWib(d.buka)} WIB` : ""}.</p>
+      ) : d.status === "tutup" ? (
+        <p className="pl-muted">Check-in sudah ditutup. Kalau kamu sudah di lokasi, hubungi Umar untuk dicatat manual.</p>
+      ) : (
+        <>
+          <p className="pl-muted">Tekan tombol di bawah saat kamu sudah berada di lokasi forum.</p>
+          <label className="pl-cek">
+            <input type="checkbox" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} />
+            <span>
+              Saya mengizinkan lokasi HP dicek satu kali untuk memastikan saya berada di area forum (radius ±{d.radius} m). Koordinat tidak disimpan, hanya status hadir dan jam check-in.
+            </span>
+          </label>
+          {galat && <p className="aspirasi__err">{galat}</p>}
+          <button className="btn" disabled={!setuju || busy} onClick={cek}>
+            {busy ? "Membaca lokasi…" : "Saya sudah di forum"}
+          </button>
+          <TombolUmar teks="GPS bermasalah?" pesan="Halo Kak Umar, saya peserta Penuh sudah di lokasi forum tapi check-in GPS bermasalah." />
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function PulangApp() {
   const [muat, setMuat] = useState(true);
   const [akun, setAkun] = useState<Akun | null>(null);
@@ -496,6 +556,7 @@ export default function PulangApp() {
   const [edit, setEdit] = useState(false);
   const [panel, setPanel] = useState<null | "profil" | "pin">(null);
   const [ok, setOk] = useState("");
+  const [ci, setCi] = useState<DataCi | null>(null);
   const [info, setInfo] = useState<{ judul: string; teks: string } | null>(null);
   const [galat, setGalat] = useState("");
 
@@ -508,6 +569,7 @@ export default function PulangApp() {
       setAkun(j.akun);
       setTiket(j.tiket);
       setInfo(j.info ?? null);
+      setCi(j.checkin ?? null);
     } catch (e) {
       setGalat((e as Error).message || "Gagal memuat.");
     } finally {
@@ -531,6 +593,7 @@ export default function PulangApp() {
   return (
     <div className="pl-grid">
       {info && <Pengumuman info={info} />}
+      {ci && <CheckIn d={ci} selesai={(w) => setCi({ ...ci, waktu: w })} />}
       <div className="pl-card pl-akun">
         <div>
           <small>Masuk sebagai</small>

@@ -708,3 +708,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .plad-info input[type="text"], .plad-info input:not([type]), .plad-info textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; width: 100%; }
 .plad-catatan { margin-top: 6px; padding: 6px 8px; background: #fff4d6; border-radius: 8px; font-size: 12px; line-height: 1.4; max-width: 260px; white-space: pre-wrap; word-break: break-word; }
 .plad-catatan small { display: block; font-weight: 700; color: #7a5b00; }
+.plad-ci { list-style: none; display: grid; gap: 4px; max-height: 260px; overflow: auto; padding: 0; margin: 4px 0 10px; }
+.plad-ci li { display: flex; gap: 10px; align-items: center; font-size: 13px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.plad-ci li span { flex: 1; }
+.plad-bulk label { display: grid; gap: 4px; font-size: 12px; color: var(--mute); }
