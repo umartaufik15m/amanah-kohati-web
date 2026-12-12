@@ -97,6 +97,9 @@ function gambar(c: CanvasRenderingContext2D, t: number, img: ImageBitmap | HTMLI
   // bunga berputar belakang (pojok kanan bawah)
   bungaPutar(c, FOTO.x + FOTO.w - 20, FOTO.y + FOTO.h - 40, 700, (t / DURASI) * Math.PI * 2, 0.92);
 
+  // bunga berputar belakang (sisi kiri)
+  bungaPutar(c, FOTO.x + 10, FOTO.y + FOTO.h * 0.6, 560, -(t / DURASI) * Math.PI * 2, 0.92);
+
   // foto
   c.save();
   kotakBulat(c, FOTO.x, FOTO.y, FOTO.w, FOTO.h, FOTO.r);
@@ -133,7 +136,7 @@ function gambar(c: CanvasRenderingContext2D, t: number, img: ImageBitmap | HTMLI
   c.stroke();
 
   // bunga berputar depan (pojok kanan atas)
-  bungaPutar(c, FOTO.x + FOTO.w - 30, FOTO.y + 10, 560, -(t / DURASI) * Math.PI * 2, 0.92);
+  bungaPutar(c, FOTO.x + FOTO.w - 30, FOTO.y + 10, 360, -(t / DURASI) * Math.PI * 2, 0.92);
 
   // logo atas
   if (logo && logo.complete && logo.naturalWidth) {
