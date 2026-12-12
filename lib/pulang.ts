@@ -206,6 +206,14 @@ export async function masuk(waMentah: string, pin: string): Promise<{ ok: true; 
   return { ok: true, wa };
 }
 
+export async function ubahPin(wa: string, lama: string, baru: string): Promise<string | null> {
+  if (!/^\d{6}$/.test(baru)) return "PIN baru harus 6 digit angka.";
+  const cek = await masuk(wa, lama);
+  if (!cek.ok) return "PIN lama salah.";
+  await resetPin(wa, baru);
+  return null;
+}
+
 export async function getAkun(wa: string): Promise<AkunPublik | null> {
   const [raw] = await redis([["HGET", K_AKUN, wa]]);
   if (!raw) return null;
@@ -222,7 +230,7 @@ export async function resetPin(wa: string, pinBaru: string) {
   return true;
 }
 
-export async function ubahAkun(wa: string, isi: { nama?: string; waBaru?: string; penginapan?: string; penginapanLain?: string; kamar?: string }) {
+export async function ubahAkun(wa: string, isi: { nama?: string; cabang?: string; status?: string; waBaru?: string; penginapan?: string; penginapanLain?: string; kamar?: string }) {
   const [raw] = await redis([["HGET", K_AKUN, wa]]);
   if (!raw) return "Akun tidak ditemukan.";
   const a = JSON.parse(String(raw)) as Akun;
@@ -239,6 +247,16 @@ export async function ubahAkun(wa: string, isi: { nama?: string; waBaru?: string
     const k = bersih(isi.kamar, 20);
     if (!k) return "Nomor kamar wajib diisi.";
     a.kamar = k;
+  }
+  if (isi.cabang !== undefined) {
+    const c = bersih(isi.cabang, 100);
+    if (!BADKO_CABANG.some((x) => x.cabang.includes(c))) return "Pilih asal cabang dari daftar.";
+    a.cabang = c;
+    a.badko = cariBadko(c);
+  }
+  if (isi.status !== undefined) {
+    if (!(STATUS_PESERTA as readonly string[]).includes(isi.status)) return "Pilih status peserta.";
+    a.status = isi.status;
   }
   if (isi.nama !== undefined) {
     const n = bersih(isi.nama, 80);
@@ -263,7 +281,7 @@ export async function ubahAkun(wa: string, isi: { nama?: string; waBaru?: string
 }
 
 // ---------- tiket ----------
-const BISA_DIUBAH: StatusTiket[] = ["Terdaftar", "Ditolak"];
+const BISA_DIUBAH: StatusTiket[] = ["Terdaftar", "Terverifikasi", "Ditolak"];
 
 export async function getTiket(wa: string): Promise<Tiket | null> {
   const [raw] = await redis([["HGET", K_TIKET, wa]]);

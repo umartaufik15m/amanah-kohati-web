@@ -342,11 +342,160 @@ function Pengumuman({ info }: { info: { judul: string; teks: string } }) {
   );
 }
 
+// ---------------- Ubah profil & PIN ----------------
+function FormProfil({ akun, selesai, batal }: { akun: Akun; selesai: () => void; batal: () => void }) {
+  const lain = akun.penginapan.startsWith(`${PENGINAPAN_LAIN}: `);
+  const [f, setF] = useState({
+    wa: "0" + akun.wa.slice(2),
+    nama: akun.nama,
+    cabang: akun.cabang,
+    status: akun.status,
+    penginapan: lain ? PENGINAPAN_LAIN : akun.penginapan,
+    penginapanLain: lain ? akun.penginapan.slice(PENGINAPAN_LAIN.length + 2) : "",
+    kamar: akun.kamar,
+    pinSaatIni: "",
+  });
+  const [galat, setGalat] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((v) => ({ ...v, [k]: e.target.value }));
+  const opsiCabang: Opsi[] = useMemo(() => BADKO_CABANG.flatMap((b) => b.cabang.map((c) => ({ nilai: c, label: c, grup: b.badko }))), []);
+  const waBerubah = f.wa.replace(/\D/g, "").replace(/^0/, "62") !== akun.wa;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setGalat("");
+    setBusy(true);
+    try {
+      await kirim("/api/pulang/profil", f);
+      selesai();
+    } catch (err) {
+      setGalat((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="pl-card">
+      <h2 className="pl-h2">Ubah Profil</h2>
+      <form className="aspirasi__form" onSubmit={submit}>
+        <label>
+          Nama lengkap
+          <input value={f.nama} onChange={set("nama")} required maxLength={80} />
+        </label>
+        <label>
+          Nomor WhatsApp
+          <input inputMode="tel" value={f.wa} onChange={set("wa")} required />
+        </label>
+        {waBerubah && (
+          <label>
+            PIN saat ini (untuk mengganti nomor)
+            <input type="password" inputMode="numeric" pattern="\d{6}" maxLength={6} value={f.pinSaatIni} onChange={set("pinSaatIni")} required />
+          </label>
+        )}
+        <label>
+          Asal cabang
+          <Cari opsi={opsiCabang} value={f.cabang} onChange={(v) => setF((x) => ({ ...x, cabang: v }))} placeholder="Ketik nama cabang atau badko…" />
+        </label>
+        <div className="aspirasi__row">
+          <label>
+            Status peserta
+            <select value={f.status} onChange={set("status")} required>
+              {STATUS_PESERTA.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Penginapan
+            <select value={f.penginapan} onChange={set("penginapan")} required>
+              {PENGINAPAN.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+              <option value={PENGINAPAN_LAIN}>Lainnya (tulis sendiri)</option>
+            </select>
+          </label>
+        </div>
+        {f.penginapan === PENGINAPAN_LAIN && (
+          <label>
+            Nama penginapan
+            <input value={f.penginapanLain} onChange={set("penginapanLain")} required maxLength={60} />
+          </label>
+        )}
+        <label>
+          Nomor kamar
+          <input value={f.kamar} onChange={set("kamar")} required maxLength={20} />
+        </label>
+        {galat && <p className="aspirasi__err">{galat}</p>}
+        <div className="aspirasi__submit">
+          <button className="btn" disabled={busy}>
+            {busy ? "Menyimpan…" : "Simpan Profil"}
+          </button>
+          <button type="button" className="btn btn--ghost-pink" onClick={batal}>
+            Batal
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function FormPin({ selesai, batal }: { selesai: () => void; batal: () => void }) {
+  const [f, setF] = useState({ lama: "", baru: "", baru2: "" });
+  const [galat, setGalat] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((v) => ({ ...v, [k]: e.target.value }));
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setGalat("");
+    if (f.baru !== f.baru2) return setGalat("Konfirmasi PIN baru tidak sama.");
+    setBusy(true);
+    try {
+      await kirim("/api/pulang/pin", { lama: f.lama, baru: f.baru });
+      selesai();
+    } catch (err) {
+      setGalat((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const pinInput = (k: keyof typeof f, label: string) => (
+    <label>
+      {label}
+      <input type="password" inputMode="numeric" pattern="\d{6}" maxLength={6} value={f[k]} onChange={set(k)} required />
+    </label>
+  );
+  return (
+    <div className="pl-card">
+      <h2 className="pl-h2">Ubah PIN</h2>
+      <form className="aspirasi__form" onSubmit={submit}>
+        {pinInput("lama", "PIN saat ini")}
+        <div className="aspirasi__row">
+          {pinInput("baru", "PIN baru (6 angka)")}
+          {pinInput("baru2", "Ulangi PIN baru")}
+        </div>
+        {galat && <p className="aspirasi__err">{galat}</p>}
+        <div className="aspirasi__submit">
+          <button className="btn" disabled={busy}>
+            {busy ? "Menyimpan…" : "Simpan PIN"}
+          </button>
+          <button type="button" className="btn btn--ghost-pink" onClick={batal}>
+            Batal
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 export default function PulangApp() {
   const [muat, setMuat] = useState(true);
   const [akun, setAkun] = useState<Akun | null>(null);
   const [tiket, setTiket] = useState<Tiket | null>(null);
   const [edit, setEdit] = useState(false);
+  const [panel, setPanel] = useState<null | "profil" | "pin">(null);
+  const [ok, setOk] = useState("");
   const [info, setInfo] = useState<{ judul: string; teks: string } | null>(null);
   const [galat, setGalat] = useState("");
 
@@ -396,11 +545,38 @@ export default function PulangApp() {
           <button className="btn btn--ghost-pink btn--small" onClick={segarkan}>
             Muat ulang
           </button>
+          <button className="btn btn--ghost-pink btn--small" onClick={() => setPanel("profil")}>
+            Ubah profil
+          </button>
+          <button className="btn btn--ghost-pink btn--small" onClick={() => setPanel("pin")}>
+            Ubah PIN
+          </button>
           <button className="btn btn--ghost-pink btn--small" onClick={keluar}>
             Keluar
           </button>
         </div>
       </div>
+      {ok && <p className="pl-info">{ok}</p>}
+      {panel === "profil" && (
+        <FormProfil
+          akun={akun}
+          batal={() => setPanel(null)}
+          selesai={() => {
+            setPanel(null);
+            setOk("Profil diperbarui.");
+            segarkan();
+          }}
+        />
+      )}
+      {panel === "pin" && (
+        <FormPin
+          batal={() => setPanel(null)}
+          selesai={() => {
+            setPanel(null);
+            setOk("PIN diganti. Pakai PIN baru saat masuk berikutnya.");
+          }}
+        />
+      )}
 
       {tiket && !edit && <Status t={tiket} />}
       {tiket && !edit && tiket.bisaUbah && (
