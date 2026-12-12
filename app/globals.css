@@ -724,3 +724,16 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .pl-cab small { color: var(--mute); }
 .pl-cta { text-align: left; }
 @media (max-width: 640px) { .pl-akun { grid-template-columns: auto 1fr; } .pl-akun__aksi { grid-template-columns: 1fr 1fr; } }
+/* ---- twibbon ---- */
+.tw { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.tw__stage { display: grid; place-items: center; }
+.tw__canvas { width: 100%; max-width: 380px; aspect-ratio: 9 / 16; border-radius: 18px; box-shadow: var(--shadow); touch-action: none; background: #fff; cursor: grab; }
+.tw__panel { display: grid; gap: 12px; align-content: start; }
+.tw__panel .btn { width: 100%; min-height: 50px; text-align: center; }
+.tw__pilih { cursor: pointer; display: grid; place-items: center; }
+.tw__zoom { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.tw__zoom input { width: 100%; }
+.tw__hasil { display: grid; gap: 10px; }
+.tw__hasil video { width: 100%; max-width: 280px; margin: 0 auto; border-radius: 14px; background: #000; }
+@media (min-width: 860px) { .tw { grid-template-columns: 380px minmax(0, 1fr); gap: 36px; } .tw__panel { max-width: 420px; } }
+.twp .pl-body { padding: 24px 18px 48px; max-width: 980px; margin: 0 auto; }
