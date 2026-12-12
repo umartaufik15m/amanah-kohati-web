@@ -663,8 +663,6 @@ export default function PulangApp() {
 
   return (
     <div className="pl-grid">
-      {info && <Pengumuman info={info} />}
-      {ci && <CheckIn d={ci} selesai={(w) => setCi({ ...ci, waktu: w })} />}
       <div className="pl-card pl-akun">
         <Avatar nama={akun.nama} />
         <div className="pl-akun__info">
@@ -713,6 +711,9 @@ export default function PulangApp() {
           }}
         />
       )}
+
+      {info && <Pengumuman info={info} />}
+      {ci && <CheckIn d={ci} selesai={(w) => setCi({ ...ci, waktu: w })} />}
 
       {tiket && !edit && <Status t={tiket} />}
       {tiket && !edit && tiket.bisaUbah && (
