@@ -222,7 +222,7 @@ export async function resetPin(wa: string, pinBaru: string) {
   return true;
 }
 
-export async function ubahAkun(wa: string, isi: { penginapan?: string; penginapanLain?: string; kamar?: string }) {
+export async function ubahAkun(wa: string, isi: { nama?: string; waBaru?: string; penginapan?: string; penginapanLain?: string; kamar?: string }) {
   const [raw] = await redis([["HGET", K_AKUN, wa]]);
   if (!raw) return "Akun tidak ditemukan.";
   const a = JSON.parse(String(raw)) as Akun;
@@ -240,7 +240,25 @@ export async function ubahAkun(wa: string, isi: { penginapan?: string; penginapa
     if (!k) return "Nomor kamar wajib diisi.";
     a.kamar = k;
   }
-  await redis([["HSET", K_AKUN, wa, JSON.stringify(a)]]);
+  if (isi.nama !== undefined) {
+    const n = bersih(isi.nama, 80);
+    if (n.length < 3) return "Nama wajib diisi.";
+    a.nama = n;
+  }
+  const waBaru = isi.waBaru ? normalWa(isi.waBaru) : wa;
+  if (isi.waBaru && !waBaru) return "Nomor WhatsApp tidak valid.";
+  if (waBaru === wa) {
+    await redis([["HSET", K_AKUN, wa, JSON.stringify(a)]]);
+    return null;
+  }
+  // ganti nomor WA: pindahkan akun dan tiket ke kunci baru
+  a.wa = waBaru;
+  const [ok] = await redis([["HSETNX", K_AKUN, waBaru, JSON.stringify(a)]]);
+  if (ok !== 1) return "Nomor itu sudah dipakai akun lain.";
+  const [tiket] = await redis([["HGET", K_TIKET, wa]]);
+  const cmds: (string | number)[][] = [["HDEL", K_AKUN, wa], ["DEL", `ak:pl:gagal:${wa}`]];
+  if (tiket) cmds.unshift(["HSET", K_TIKET, waBaru, String(tiket)], ["HDEL", K_TIKET, wa]);
+  await redis(cmds);
   return null;
 }
 

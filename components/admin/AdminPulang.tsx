@@ -163,8 +163,12 @@ export default function AdminPulang() {
   }
 
   async function ubahKamar(r: Baris) {
+    const nama = prompt(`Nama peserta:`, r.nama);
+    if (nama === null) return;
+    const wa = prompt(`Nomor WhatsApp (ubah kalau salah):`, waTampil(r.wa));
+    if (wa === null) return;
     const daftar = [...PENGINAPAN, PENGINAPAN_LAIN];
-    const inap = prompt(`Penginapan ${r.nama} sekarang: ${r.penginapan}\n\n${daftar.map((x, i) => `${i + 1} = ${x}`).join("\n")}\n\nKetik nomornya (kosongkan = tidak diubah):`);
+    const inap = prompt(`Penginapan sekarang: ${r.penginapan}\n\n${daftar.map((x, i) => `${i + 1} = ${x}`).join("\n")}\n\nKetik nomornya (kosongkan = tidak diubah):`);
     if (inap === null) return;
     let pil = r.penginapan;
     let lain = "";
@@ -176,10 +180,13 @@ export default function AdminPulang() {
         if (!lain) return;
       }
     }
-    const kamar = prompt(`Nomor kamar baru ${r.nama}:`, r.kamar);
+    const kamar = prompt(`Nomor kamar:`, r.kamar);
     if (kamar === null) return;
+    const waBerubah = wa.replace(/\D/g, "") !== waTampil(r.wa).replace(/\D/g, "");
+    if (waBerubah && !confirm(`Nomor WA diganti ke ${wa}. Peserta harus masuk dengan nomor baru. Lanjutkan?`)) return;
     try {
-      await post({ aksi: "ubahAkun", was: [r.wa], penginapan: pil, penginapanLain: lain, kamar });
+      await post({ aksi: "ubahAkun", was: [r.wa], nama, waBaru: waBerubah ? wa : undefined, penginapan: pil, penginapanLain: lain, kamar });
+      setPilih(new Set());
       muat();
     } catch (e) {
       alert((e as Error).message);
@@ -444,7 +451,7 @@ export default function AdminPulang() {
                       )}
                     </td>
                     <td>
-                      <button onClick={() => ubahKamar(r)}>Ubah kamar</button> <button onClick={() => resetPin(r)}>Reset PIN</button>
+                      <button onClick={() => ubahKamar(r)}>Edit</button> <button onClick={() => resetPin(r)}>Reset PIN</button>
                     </td>
                   </tr>
                 ))}
