@@ -533,3 +533,19 @@ export async function bacaLog() {
   const [l] = await redis([["LRANGE", K_LOG, 0, 49]]);
   return (l as string[]) ?? [];
 }
+
+
+/** Data teman satu cabang: tanpa WA, tanpa kamar, tanpa NIK. */
+export async function temanCabang(cabang: string, waSendiri: string) {
+  const semua = await semuaData(false);
+  return semua
+    .filter((r) => r.cabang === cabang)
+    .map((r) => ({
+      saya: r.wa === waSendiri,
+      nama: r.nama,
+      status: r.status,
+      penginapan: r.penginapan.startsWith(`${PENGINAPAN_LAIN}: `) ? "Lainnya" : r.penginapan,
+      tiket: r.tiket ? { status: r.tiket.status, dari: r.tiket.dari, tujuan: r.tiket.tujuan, tanggal: r.tiket.tanggal } : null,
+    }))
+    .sort((x, y) => Number(y.saya) - Number(x.saya) || x.nama.localeCompare(y.nama));
+}

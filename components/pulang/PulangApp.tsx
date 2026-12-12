@@ -550,12 +550,82 @@ function CheckIn({ d, selesai }: { d: DataCi; selesai: (waktu: string) => void }
   );
 }
 
+type Teman = { saya: boolean; nama: string; status: string; penginapan: string; tiket: { status: string; dari: string; tujuan: string; tanggal: string } | null };
+
+function DataCabang({ tutup }: { tutup: () => void }) {
+  const [d, setD] = useState<{ cabang: string; anggota: Teman[] } | null>(null);
+  const [galat, setGalat] = useState("");
+  useEffect(() => {
+    fetch("/api/pulang/cabang", { cache: "no-store" })
+      .then(async (r) => {
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error);
+        setD(j);
+      })
+      .catch((e) => setGalat(e.message || "Gagal memuat."));
+  }, []);
+  return (
+    <div className="pl-card">
+      <h2 className="pl-h2">Data Cabang</h2>
+      {galat && <p className="aspirasi__err">{galat}</p>}
+      {!d && !galat && <p className="pl-muted">Memuat…</p>}
+      {d && (
+        <>
+          <p className="pl-muted">{d.cabang} · {d.anggota.length} peserta terdaftar</p>
+          <ul className="pl-cab">
+            {d.anggota.map((t, i) => (
+              <li key={i} className={t.saya ? "is-saya" : ""}>
+                <b>
+                  {t.nama}
+                  {t.saya && " (kamu)"}
+                </b>
+                <span>
+                  {t.status} · {t.penginapan}
+                </span>
+                <small>
+                  {t.tiket
+                    ? `Tiket: ${t.tiket.status} · ${labelDari(t.tiket.dari).split(" (")[0]}${t.tiket.tujuan ? ` → ${t.tiket.tujuan.split(" — ")[0].split(",")[0]}` : ""}${t.tiket.tanggal ? ` · ${t.tiket.tanggal.slice(8)}/${t.tiket.tanggal.slice(5, 7)}` : ""}`
+                    : "Belum mengajukan tiket"}
+                </small>
+              </li>
+            ))}
+          </ul>
+          <p className="pl-note">Hanya nama, status, penginapan, dan rute yang terlihat. Nomor WA, kamar, dan NIK tidak ditampilkan. Kalau ada bentrok, koordinasikan dengan cabangmu.</p>
+        </>
+      )}
+      <button className="btn btn--ghost-pink" onClick={tutup}>
+        Tutup
+      </button>
+    </div>
+  );
+}
+
+const inisial = (n: string) =>
+  n
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((x) => x[0]?.toUpperCase())
+    .join("");
+
+function Avatar({ nama }: { nama: string }) {
+  return (
+    <span className="pl-avatar" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
+      </svg>
+      <small>{inisial(nama)}</small>
+    </span>
+  );
+}
+
 export default function PulangApp() {
   const [muat, setMuat] = useState(true);
   const [akun, setAkun] = useState<Akun | null>(null);
   const [tiket, setTiket] = useState<Tiket | null>(null);
   const [edit, setEdit] = useState(false);
-  const [panel, setPanel] = useState<null | "profil" | "pin">(null);
+  const [panel, setPanel] = useState<null | "profil" | "pin" | "cabang">(null);
   const [ok, setOk] = useState("");
   const [ci, setCi] = useState<DataCi | null>(null);
   const [info, setInfo] = useState<{ judul: string; teks: string } | null>(null);
@@ -596,8 +666,9 @@ export default function PulangApp() {
       {info && <Pengumuman info={info} />}
       {ci && <CheckIn d={ci} selesai={(w) => setCi({ ...ci, waktu: w })} />}
       <div className="pl-card pl-akun">
-        <div>
-          <small>Masuk sebagai</small>
+        <Avatar nama={akun.nama} />
+        <div className="pl-akun__info">
+          <small>Akunmu</small>
           <b>{akun.nama}</b>
           <p>
             {akun.cabang} · {akun.status}
@@ -606,14 +677,14 @@ export default function PulangApp() {
           </p>
         </div>
         <div className="pl-akun__aksi">
-          <button className="btn btn--ghost-pink btn--small" onClick={segarkan}>
-            Muat ulang
-          </button>
           <button className="btn btn--ghost-pink btn--small" onClick={() => setPanel("profil")}>
             Ubah profil
           </button>
           <button className="btn btn--ghost-pink btn--small" onClick={() => setPanel("pin")}>
             Ubah PIN
+          </button>
+          <button className="btn btn--ghost-pink btn--small" onClick={() => setPanel("cabang")}>
+            Data cabang
           </button>
           <button className="btn btn--ghost-pink btn--small" onClick={keluar}>
             Keluar
@@ -632,6 +703,7 @@ export default function PulangApp() {
           }}
         />
       )}
+      {panel === "cabang" && <DataCabang tutup={() => setPanel(null)} />}
       {panel === "pin" && (
         <FormPin
           batal={() => setPanel(null)}
@@ -648,11 +720,20 @@ export default function PulangApp() {
           Ubah data tiket
         </button>
       )}
-      {(!tiket || edit) && (
+      {!tiket && !edit && (
+        <div className="pl-card pl-cta">
+          <h2 className="pl-h2">Tiket Kepulangan</h2>
+          <p className="pl-muted">Kamu belum mengajukan tiket kepulangan. Ajukan kalau kamu membutuhkannya. Data NIK baru diminta di langkah berikutnya.</p>
+          <button className="btn" onClick={() => setEdit(true)}>
+            Ajukan tiket kepulangan
+          </button>
+        </div>
+      )}
+      {edit && (
         <FormTiket
           awal={tiket}
           akun={akun}
-          batal={tiket ? () => setEdit(false) : undefined}
+          batal={() => setEdit(false)}
           selesai={(t) => {
             setTiket(t);
             setEdit(false);
