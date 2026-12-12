@@ -22,7 +22,7 @@ export type Info = { aktif: boolean; judul: string; teks: string };
 export const INFO_AWAL: Info = {
   aktif: true,
   judul: "Pengumuman Panitia",
-  teks: "Selamat sore, Ketum-ketum. 🌿\n\nJangan lupa makan, ya. Makanan sudah tersedia di ruang tengah, tepat setelah pintu resepsionis. Kalau belum tersedia, jangan sungkan bertanya ke panitia.\n\nHari ini kita fokus di forum sampai pemilihan di Pleno 4. **Jadwal kepulangan baru diumumkan setelah pemilihan selesai**, jadi belum ada keberangkatan sebelum Pleno 4. 🙏🏻\n\n#AmanahKOHATIUntukPerempuanIndonesia",
+  teks: "Selamat sore, Ketum-ketum. 🌿\n\nJangan lupa makan, ya. Makanan sudah tersedia di ruang tengah, tepat setelah pintu resepsionis. Kalau belum tersedia, jangan sungkan bertanya ke panitia.\n\nHari ini kita fokus di forum sampai pemilihan di Pleno 4. **Jadwal kepulangan baru diumumkan setelah pemilihan selesai**, jadi belum ada keberangkatan sebelum Pleno 4. 🙏🏻\n\nPastikan datamu benar. Jadwal kepulangan dan rute bisa berubah sewaktu-waktu. Datamu aman, dan jangan lupa jaga kesehatan.\n\n#AmanahKOHATIUntukPerempuanIndonesia",
 };
 export async function getInfo(): Promise<Info> {
   const [raw] = await redis([["GET", K_INFO]]);
