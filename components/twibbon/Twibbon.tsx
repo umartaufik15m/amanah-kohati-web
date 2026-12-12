@@ -9,7 +9,8 @@ const CW = 1080;
 const CH = 1920;
 const S = CW / DW;
 const HIJAU = "#4A9D48";
-const FOTO = { x: 150, y: 930, w: 1700, h: 2020, r: 70 };
+const FOTO = { x: 250, y: 960, w: 1500, h: 1900, r: 70 };
+let kelopak: HTMLImageElement | null = null;
 const DURASI = 11;
 
 type Seg = [string, 0 | 1];
@@ -96,15 +97,15 @@ function gambar(c: CanvasRenderingContext2D, t: number, img: ImageBitmap | HTMLI
     c.fillRect(FOTO.x, FOTO.y, FOTO.w, FOTO.h);
     c.fillStyle = "#B7D3A4";
     c.beginPath();
-    c.arc(1000, 1600, 260, 0, Math.PI * 2);
+    c.arc(1000, 1500, 240, 0, Math.PI * 2);
     c.fill();
     c.beginPath();
-    c.ellipse(1000, 2400, 520, 430, 0, Math.PI, 0);
+    c.ellipse(1000, 2260, 480, 400, 0, Math.PI, 0);
     c.fill();
     c.fillStyle = HIJAU;
     c.font = '700 84px "Mona Sans", system-ui, sans-serif';
     c.textAlign = "center";
-    c.fillText("Pilih fotomu", 1000, 2800);
+    c.fillText("Pilih fotomu", 1000, 2720);
     c.textAlign = "left";
   }
   const f = c.createLinearGradient(0, FOTO.y, 0, FOTO.y + 220);
@@ -117,6 +118,24 @@ function gambar(c: CanvasRenderingContext2D, t: number, img: ImageBitmap | HTMLI
   c.strokeStyle = "rgba(74,157,72,0.9)";
   kotakBulat(c, FOTO.x, FOTO.y, FOTO.w, FOTO.h, FOTO.r);
   c.stroke();
+
+  // bunga berputar menimpa frame
+  if (kelopak && kelopak.complete && kelopak.naturalWidth) {
+    const a = (t / DURASI) * Math.PI * 2;
+    const bunga: [number, number, number, number, number][] = [
+      [FOTO.x + 40, FOTO.y + 60, 620, a, 0.92],
+      [FOTO.x + FOTO.w - 20, FOTO.y + FOTO.h - 40, 700, -a, 0.92],
+      [FOTO.x + FOTO.w - 60, FOTO.y + 20, 300, -a * 2, 0.9],
+    ];
+    for (const [x, y, u, r, o] of bunga) {
+      c.save();
+      c.globalAlpha = o;
+      c.translate(x, y);
+      c.rotate(r);
+      c.drawImage(kelopak, -u / 2, -u / 2, u, u);
+      c.restore();
+    }
+  }
 
   // logo atas
   if (logo && logo.complete && logo.naturalWidth) {
@@ -201,6 +220,9 @@ export default function Twibbon() {
     const im = new Image();
     im.src = "/images/logo-header.png";
     logo.current = im;
+    const kp = new Image();
+    kp.src = "/images/hiasan-kelopak.png";
+    kelopak = kp;
     const q = new URLSearchParams(window.location.search).get("t");
     if (q !== null && !Number.isNaN(Number(q))) bekuT.current = Number(q);
     let raf = 0;
