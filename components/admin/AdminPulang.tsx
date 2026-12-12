@@ -175,6 +175,17 @@ export default function AdminPulang() {
     if (nama === null) return;
     const wa = prompt(`Nomor WhatsApp (ubah kalau salah):`, waTampil(r.wa));
     if (wa === null) return;
+    const cab = prompt(`Cabang (ketik sebagian nama untuk mengganti, kosongkan = tetap):\n${r.cabang}`, "");
+    if (cab === null) return;
+    let cabangBaru = r.cabang;
+    if (cab.trim()) {
+      const semuaCab = BADKO_CABANG.flatMap((b) => b.cabang);
+      const q = cab.trim().toLowerCase();
+      const cocok = semuaCab.filter((c) => c.toLowerCase() === q);
+      const hasil = cocok.length ? cocok : semuaCab.filter((c) => c.toLowerCase().includes(q));
+      if (hasil.length !== 1) return alert(hasil.length ? `Ada ${hasil.length} cabang yang cocok, ketik lebih lengkap:\n${hasil.slice(0, 8).join("\n")}` : "Cabang tidak ditemukan.");
+      cabangBaru = hasil[0];
+    }
     const daftar = [...PENGINAPAN, PENGINAPAN_LAIN];
     const inap = prompt(`Penginapan sekarang: ${r.penginapan}\n\n${daftar.map((x, i) => `${i + 1} = ${x}`).join("\n")}\n\nKetik nomornya (kosongkan = tidak diubah):`);
     if (inap === null) return;
@@ -193,7 +204,7 @@ export default function AdminPulang() {
     const waBerubah = wa.replace(/\D/g, "") !== waTampil(r.wa).replace(/\D/g, "");
     if (waBerubah && !confirm(`Nomor WA diganti ke ${wa}. Peserta harus masuk dengan nomor baru. Lanjutkan?`)) return;
     try {
-      await post({ aksi: "ubahAkun", was: [r.wa], nama, waBaru: waBerubah ? wa : undefined, penginapan: pil, penginapanLain: lain, kamar });
+      await post({ aksi: "ubahAkun", was: [r.wa], nama, cabang: cabangBaru, waBaru: waBerubah ? wa : undefined, penginapan: pil, penginapanLain: lain, kamar });
       setPilih(new Set());
       muat();
     } catch (e) {

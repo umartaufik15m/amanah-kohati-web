@@ -1,4 +1,4 @@
-import { buatSesi, COOKIE_PULANG, masuk, opsiCookie, ubahAkun, validasiAkun, waDariSesi } from "@/lib/pulang";
+import { buatSesi, getAkun, COOKIE_PULANG, masuk, opsiCookie, ubahAkun, validasiAkun, waDariSesi } from "@/lib/pulang";
 import { gerbang, ipDari, json, terlaluSering } from "@/lib/pulang-api";
 
 export async function POST(req: Request) {
@@ -8,7 +8,10 @@ export async function POST(req: Request) {
   if (!wa) return json({ error: "Silakan masuk dulu." }, 401);
   if (terlaluSering("profil:" + ipDari(req), 30, 10 * 60_000)) return json({ error: "Terlalu banyak percobaan. Coba lagi nanti." }, 429);
   const b = await req.json().catch(() => ({}));
-  const v = validasiAkun({ ...b, pin: "000000" });
+  const sekarang = await getAkun(wa);
+  if (!sekarang) return json({ error: "Akun tidak ditemukan." }, 404);
+  // cabang hanya bisa diubah admin
+  const v = validasiAkun({ ...b, cabang: sekarang.cabang, pin: "000000" });
   if (!v.data) return json({ error: v.galat }, 400);
   const d = v.data;
   const ganti = d.wa !== wa;

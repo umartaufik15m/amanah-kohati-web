@@ -359,7 +359,6 @@ function FormProfil({ akun, selesai, batal }: { akun: Akun; selesai: () => void;
   const [galat, setGalat] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((v) => ({ ...v, [k]: e.target.value }));
-  const opsiCabang: Opsi[] = useMemo(() => BADKO_CABANG.flatMap((b) => b.cabang.map((c) => ({ nilai: c, label: c, grup: b.badko }))), []);
   const waBerubah = f.wa.replace(/\D/g, "").replace(/^0/, "62") !== akun.wa;
 
   async function submit(e: React.FormEvent) {
@@ -396,7 +395,8 @@ function FormProfil({ akun, selesai, batal }: { akun: Akun; selesai: () => void;
         )}
         <label>
           Asal cabang
-          <Cari opsi={opsiCabang} value={f.cabang} onChange={(v) => setF((x) => ({ ...x, cabang: v }))} placeholder="Ketik nama cabang atau badko…" />
+          <input value={f.cabang} readOnly disabled />
+          <small className="pl-note">Cabang hanya bisa diganti oleh admin. Hubungi Umar kalau ada yang keliru.</small>
         </label>
         <div className="aspirasi__row">
           <label>
@@ -682,7 +682,7 @@ export default function PulangApp() {
             Ubah PIN
           </button>
           <button className="btn btn--ghost-pink btn--small" onClick={() => setPanel("cabang")}>
-            Data cabang
+            Cek data teman satu cabang
           </button>
           <button className="btn btn--ghost-pink btn--small" onClick={keluar}>
             Keluar
