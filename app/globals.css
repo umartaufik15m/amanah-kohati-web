@@ -591,3 +591,66 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .stat-tiles { grid-template-columns: 1fr 1fr; }
   .stat-grid { grid-template-columns: 1fr; }
 }
+
+/* ===== tiket kepulangan (/pulang) ===== */
+.pl { min-height: 100vh; background: linear-gradient(180deg, var(--green-soft), #fff 40%, var(--pink-soft)); font-family: var(--body); padding-bottom: 80px; }
+.pl-head { background: var(--ungu); padding: 14px 20px; }
+.pl-logo img { height: 40px; display: block; }
+.pl-body { padding-top: 36px; display: grid; gap: 16px; }
+.pl-h1 { font-family: var(--display); font-size: clamp(30px, 6vw, 44px); color: var(--ink); line-height: 1.1; }
+.pl-lead { color: var(--mute); max-width: 60ch; }
+.pl-h2 { font-family: var(--display); font-size: 22px; color: var(--green-deep); margin-bottom: 4px; }
+.pl-card { background: #fff; border-radius: 20px; padding: 26px; box-shadow: var(--shadow); display: grid; gap: 14px; }
+.pl-grid { display: grid; gap: 16px; }
+.pl-muted { color: var(--mute); }
+.pl-note { font-size: 13px; color: var(--mute); }
+.pl-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--pink-soft); border-radius: 999px; padding: 4px; }
+.pl-tabs button { font: inherit; font-weight: 700; border: 0; background: transparent; padding: 10px; border-radius: 999px; color: var(--ungu); cursor: pointer; }
+.pl-tabs button.is-on { background: var(--ungu); color: #fff; }
+.aspirasi__form select { font: inherit; font-weight: 400; font-size: 16px; color: var(--ink); padding: 13px 15px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; width: 100%; }
+.pl-cek { display: flex !important; grid-template-columns: none; gap: 10px !important; align-items: flex-start; font-weight: 500 !important; color: var(--ink) !important; }
+.pl-cek input { width: 20px !important; height: 20px; margin-top: 2px; flex: none; }
+.pl-info { background: var(--blue-soft); border-radius: 12px; padding: 14px 16px; font-size: 14px; color: var(--blue-deep); }
+.pl-akun { grid-template-columns: 1fr auto; align-items: center; }
+.pl-akun small { color: var(--mute); font-size: 12px; }
+.pl-akun b { display: block; font-family: var(--display); font-size: 22px; }
+.pl-akun p { color: var(--mute); font-size: 14px; margin-top: 4px; }
+.pl-akun__aksi { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.pl-steps { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; counter-reset: s; }
+.pl-steps li { display: grid; justify-items: center; gap: 6px; text-align: center; font-size: 12px; font-weight: 600; color: var(--mute); }
+.pl-steps span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--line); color: var(--mute); font-weight: 700; }
+.pl-steps .is-done span { background: var(--green-mid); color: #fff; }
+.pl-steps .is-now span { background: var(--ungu); color: #fff; box-shadow: 0 0 0 5px rgba(194,87,125,.18); }
+.pl-steps .is-now { color: var(--ungu); }
+.pl-status--bad { background: #fdecec; color: #8c1d18; border-radius: 12px; padding: 14px 16px; }
+.pl-dl { display: grid; grid-template-columns: 150px 1fr; gap: 8px 14px; font-size: 15px; }
+.pl-dl dt { color: var(--mute); }
+.pl-dl dd { font-weight: 600; }
+.pl-kode { font-family: ui-monospace, monospace; font-size: 18px; color: var(--ungu); letter-spacing: .08em; }
+.pl-bantuan { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 4px; color: var(--mute); font-size: 14px; }
+.cari { position: relative; }
+.cari__list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); max-height: 280px; overflow: auto; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); list-style: none; padding: 4px; }
+.cari__list li { padding: 9px 12px; border-radius: 8px; cursor: pointer; display: grid; font-weight: 500; color: var(--ink); }
+.cari__list li small { color: var(--mute); font-size: 12px; justify-self: start; font-weight: 400; }
+.cari__list li:hover, .cari__list li[aria-selected="true"] { background: var(--pink-soft); }
+.cari__kosong { color: var(--mute) !important; cursor: default !important; }
+@media (max-width: 640px) { .pl-dl { grid-template-columns: 1fr; gap: 2px; } .pl-dl dd { margin-bottom: 8px; } .pl-akun { grid-template-columns: 1fr; } .pl-akun__aksi { justify-content: flex-start; } .pl-steps li { font-size: 10px; } }
+
+/* admin kepulangan */
+.plad-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.plad-tools select, .plad-tools input { font: inherit; font-size: 14px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; width: auto !important; }
+.plad-rekap { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.plad-rekap button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--green-soft); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.plad-rekap button b { color: var(--green-deep); }
+.plad-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.plad-table th, .plad-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.plad-table th { font-size: 12px; color: var(--mute); position: sticky; top: 0; background: #fff; }
+.plad-wrap { max-height: 560px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+.plad-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--line); }
+.plad-badge[data-s="Terverifikasi"] { background: var(--blue-soft); color: var(--blue-deep); }
+.plad-badge[data-s="Diproses"] { background: #fff4d6; color: #7a5b00; }
+.plad-badge[data-s="Tiket Terbit"], .plad-badge[data-s="Berangkat"] { background: var(--green-soft); color: var(--green-deep); }
+.plad-badge[data-s="Ditolak"], .plad-badge[data-s="Batal"] { background: #fdecec; color: #8c1d18; }
+.plad-bulk { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; padding: 12px; background: var(--pink-soft); border-radius: 12px; margin: 12px 0; }
+.plad-bulk input, .plad-bulk select { font: inherit; font-size: 14px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; }
+.admin > #kepulangan { max-width: 1240px; }

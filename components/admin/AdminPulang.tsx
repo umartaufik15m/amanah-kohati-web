@@ -1,0 +1,414 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { BADKO_CABANG, PENGINAPAN, STATUS_PESERTA, STATUS_TIKET, TITIK_BERANGKAT } from "@/lib/pulang-data";
+
+type Tiket = {
+  dari: string;
+  tujuan: string;
+  tanggal: string;
+  namaKtp: string;
+  gelar: string;
+  nik: string;
+  catatan: string;
+  status: string;
+  alasan?: string;
+  maskapai?: string;
+  kodeBooking?: string;
+  jadwal?: string;
+  catatanAdmin?: string;
+};
+type Baris = { wa: string; nama: string; badko: string; cabang: string; status: string; penginapan: string; kamar: string; dibuat: string; tiket: Tiket | null };
+
+const dariSingkat = (id: string) => ({ pesawat: "Radin Inten", kapal: "Bakauheni", bus: "Rajabasa", lainnya: "Lainnya" })[id] ?? id;
+const tglPendek = (d: string) => (d ? new Date(d + "T00:00:00+07:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : "-");
+const waTampil = (w: string) => "0" + w.slice(2);
+const tujuanPendek = (t: string) => t.split(",")[0];
+
+async function post(body: unknown) {
+  const r = await fetch("/api/admin/pulang", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Gagal.");
+  return j;
+}
+
+function unduh(nama: string, rows: (string | number)[][]) {
+  const esc = (s: string | number) => `"${String(s ?? "").replace(/"/g, '""')}"`;
+  const csv = "﻿" + rows.map((r) => r.map(esc).join(",")).join("\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nama;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+// Angka panjang (NIK, WA) ditulis sebagai teks agar tidak diubah Excel.
+const teks = (s: string) => (s ? `="${s}"` : "");
+
+export default function AdminPulang() {
+  const [st, setSt] = useState<"muat" | "ok" | "mati" | "gagal">("muat");
+  const [data, setData] = useState<Baris[]>([]);
+  const [buka, setBuka] = useState(true);
+  const [terbuka, setTerbuka] = useState(false);
+  const [log, setLog] = useState<string[]>([]);
+  const [f, setF] = useState({ q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", penginapan: "" });
+  const [pilih, setPilih] = useState<Set<string>>(new Set());
+  const [ubah, setUbah] = useState({ status: "", maskapai: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" });
+  const [pesan, setPesan] = useState("");
+
+  async function muat() {
+    setSt("muat");
+    try {
+      const r = await fetch("/api/admin/pulang", { cache: "no-store" });
+      const j = await r.json();
+      if (j.aktif === false) return setSt("mati");
+      if (!r.ok) throw new Error();
+      setData(j.data);
+      setBuka(j.buka);
+      setTerbuka(j.terbuka);
+      setLog(j.log);
+      setSt("ok");
+    } catch {
+      setSt("gagal");
+    }
+  }
+  useEffect(() => {
+    muat();
+  }, []);
+
+  const tampil = useMemo(() => {
+    const q = f.q.toLowerCase();
+    return data.filter((r) => {
+      const t = r.tiket;
+      if (q && !`${r.nama} ${r.wa} ${r.cabang} ${t?.namaKtp ?? ""}`.toLowerCase().includes(q)) return false;
+      if (f.peserta && r.status !== f.peserta) return false;
+      if (f.badko && r.badko !== f.badko) return false;
+      if (f.penginapan && r.penginapan !== f.penginapan) return false;
+      if (f.status === "__belum") return !t;
+      if (f.status && t?.status !== f.status) return false;
+      if (f.dari && t?.dari !== f.dari) return false;
+      if (f.tujuan && !(t?.tujuan ?? "").toLowerCase().includes(f.tujuan.toLowerCase())) return false;
+      if (f.tanggal && t?.tanggal !== f.tanggal) return false;
+      return true;
+    });
+  }, [data, f]);
+
+  const rekap = useMemo(() => {
+    const m = new Map<string, { dari: string; tujuan: string; tanggal: string; n: number }>();
+    for (const r of tampil) {
+      const t = r.tiket;
+      if (!t) continue;
+      const k = `${t.dari}|${t.tujuan}|${t.tanggal}`;
+      const v = m.get(k) ?? { dari: t.dari, tujuan: t.tujuan, tanggal: t.tanggal, n: 0 };
+      v.n++;
+      m.set(k, v);
+    }
+    return [...m.values()].sort((a, b) => b.n - a.n);
+  }, [tampil]);
+
+  const angka = useMemo(() => {
+    const c: Record<string, number> = { akun: data.length, tiket: 0 };
+    for (const r of data) if (r.tiket) (c.tiket++, (c[r.tiket.status] = (c[r.tiket.status] ?? 0) + 1));
+    return c;
+  }, [data]);
+
+  const target = () => (pilih.size ? [...pilih] : tampil.map((r) => r.wa));
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((v) => ({ ...v, [k]: e.target.value }));
+  const semuaTerpilih = tampil.length > 0 && tampil.every((r) => pilih.has(r.wa));
+
+  async function terapkan() {
+    const was = [...pilih].filter((w) => data.find((r) => r.wa === w)?.tiket);
+    if (!was.length) return setPesan("Pilih peserta yang sudah mengisi tiket.");
+    const isi = Object.fromEntries(Object.entries(ubah).filter(([, v]) => v !== ""));
+    if (!Object.keys(isi).length) return setPesan("Isi minimal satu kolom perubahan.");
+    if (!confirm(`Terapkan perubahan ke ${was.length} peserta?`)) return;
+    const j = await post({ aksi: "ubah", was, ubah: isi });
+    setPesan(`${j.n} tiket diperbarui.`);
+    setUbah({ status: "", maskapai: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" });
+    muat();
+  }
+
+  async function ekspor() {
+    const was = target();
+    if (!was.length) return;
+    if (!confirm(`Unduh ${was.length} data LENGKAP dengan NIK?\nKirim hanya ke kontak resmi maskapai, jangan ke grup WA.`)) return;
+    const j = await post({ aksi: "ekspor", was });
+    const rows: (string | number)[][] = [["No", "Sapaan", "Nama sesuai KTP", "NIK", "No WA", "Berangkat dari", "Tujuan", "Tanggal", "Cabang", "Badko", "Status peserta", "Penginapan", "Kamar", "Status tiket", "Maskapai/armada", "Kode booking", "Jadwal", "Catatan peserta"]];
+    (j.data as Baris[]).forEach((r, i) => {
+      const t = r.tiket;
+      rows.push([i + 1, t?.gelar ?? "", t?.namaKtp ?? r.nama, teks(t?.nik ?? ""), teks(waTampil(r.wa)), t ? dariSingkat(t.dari) : "", t?.tujuan ?? "", t?.tanggal ?? "", r.cabang, r.badko, r.status, r.penginapan, r.kamar, t?.status ?? "Belum isi", t?.maskapai ?? "", t?.kodeBooking ?? "", t?.jadwal ?? "", t?.catatan ?? ""]);
+    });
+    unduh(`manifest-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+    muat();
+  }
+
+  function eksporTanpaNik() {
+    const pilihSet = new Set(target());
+    const rows: (string | number)[][] = [["No", "Nama", "No WA", "Cabang", "Badko", "Status peserta", "Penginapan", "Kamar", "Berangkat dari", "Tujuan", "Tanggal", "Status tiket"]];
+    data
+      .filter((r) => pilihSet.has(r.wa))
+      .forEach((r, i) => rows.push([i + 1, r.nama, teks(waTampil(r.wa)), r.cabang, r.badko, r.status, r.penginapan, r.kamar, r.tiket ? dariSingkat(r.tiket.dari) : "", r.tiket?.tujuan ?? "", r.tiket?.tanggal ?? "", r.tiket?.status ?? "Belum isi"]));
+    unduh(`rekap-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  }
+
+  async function resetPin(r: Baris) {
+    const pin = prompt(`PIN baru (6 angka) untuk ${r.nama}:`);
+    if (!pin) return;
+    if (!/^\d{6}$/.test(pin)) return alert("PIN harus 6 angka.");
+    await post({ aksi: "resetPin", was: [r.wa], pin });
+    alert(`PIN ${r.nama} diganti. Kirimkan PIN baru lewat WA pribadi.`);
+  }
+
+  async function hapusNik() {
+    if (!confirm("Hapus SEMUA NIK dari sistem? Tindakan ini tidak bisa dibatalkan. Lakukan setelah semua tiket terbit/perjalanan selesai.")) return;
+    const j = await post({ aksi: "hapusNik" });
+    setPesan(`NIK dihapus dari ${j.n} tiket.`);
+    muat();
+  }
+
+  async function hapusPilih() {
+    if (!pilih.size || !confirm(`Hapus ${pilih.size} akun beserta tiketnya? Tidak bisa dibatalkan.`)) return;
+    await post({ aksi: "hapus", was: [...pilih] });
+    setPilih(new Set());
+    muat();
+  }
+
+  return (
+    <section className="admin__card" id="kepulangan">
+      <div className="admin__head">
+        <h2>Tiket Kepulangan Peserta</h2>
+        <div className="admin__item-actions">
+          <a href="/pulang" target="_blank">
+            Buka halaman ↗
+          </a>
+          <button onClick={muat} disabled={st === "muat"}>
+            {st === "muat" ? "Memuat…" : "Muat ulang"}
+          </button>
+        </div>
+      </div>
+
+      {st === "mati" && <p className="admin__warn">Penyimpanan belum aktif. Hubungkan Upstash for Redis di Vercel (Storage), lalu Redeploy.</p>}
+      {st === "gagal" && <p className="admin__err">Gagal memuat data.</p>}
+
+      {st === "ok" && (
+        <>
+          {!terbuka && <p className="admin__warn">Halaman /pulang masih tersembunyi untuk umum. Untuk membukanya, tambahkan Environment Variable <b>PULANG_AKTIF = 1</b> di Vercel lalu Redeploy. Admin yang sedang login tetap bisa mencoba halamannya.</p>}
+          <div className="stat-tiles">
+            <div>
+              <span>Akun</span>
+              <b>{angka.akun}</b>
+              <small>{angka.akun - angka.tiket} belum isi tiket</small>
+            </div>
+            <div>
+              <span>Isi tiket</span>
+              <b>{angka.tiket}</b>
+              <small>{angka["Terdaftar"] ?? 0} menunggu verifikasi</small>
+            </div>
+            <div>
+              <span>Diproses</span>
+              <b>{(angka["Terverifikasi"] ?? 0) + (angka["Diproses"] ?? 0)}</b>
+              <small>terverifikasi + diproses</small>
+            </div>
+            <div>
+              <span>Tiket terbit</span>
+              <b>{(angka["Tiket Terbit"] ?? 0) + (angka["Berangkat"] ?? 0)}</b>
+              <small>{angka["Berangkat"] ?? 0} sudah berangkat</small>
+            </div>
+          </div>
+
+          <p style={{ marginBottom: 12 }}>
+            Pendaftaran akun: <b>{buka ? "DIBUKA" : "DITUTUP"}</b>{" "}
+            <button
+              onClick={async () => {
+                await post({ aksi: "buka", buka: !buka });
+                muat();
+              }}
+            >
+              {buka ? "Tutup pendaftaran" : "Buka pendaftaran"}
+            </button>
+          </p>
+
+          <div className="plad-tools">
+            <input placeholder="Cari nama / WA / cabang" value={f.q} onChange={set("q")} />
+            <select value={f.status} onChange={set("status")}>
+              <option value="">Semua status tiket</option>
+              <option value="__belum">Belum isi tiket</option>
+              {STATUS_TIKET.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+            <select value={f.dari} onChange={set("dari")}>
+              <option value="">Semua titik berangkat</option>
+              {TITIK_BERANGKAT.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {dariSingkat(t.id)}
+                </option>
+              ))}
+            </select>
+            <input placeholder="Tujuan (mis. UPG / Makassar)" value={f.tujuan} onChange={set("tujuan")} />
+            <input type="date" value={f.tanggal} onChange={set("tanggal")} />
+            <select value={f.peserta} onChange={set("peserta")}>
+              <option value="">Semua status peserta</option>
+              {STATUS_PESERTA.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+            <select value={f.badko} onChange={set("badko")}>
+              <option value="">Semua badko</option>
+              {BADKO_CABANG.map((b) => (
+                <option key={b.badko}>{b.badko}</option>
+              ))}
+            </select>
+            <select value={f.penginapan} onChange={set("penginapan")}>
+              <option value="">Semua penginapan</option>
+              {PENGINAPAN.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+            <button onClick={() => setF({ q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", penginapan: "" })}>Reset filter</button>
+          </div>
+
+          {rekap.length > 0 && (
+            <>
+              <small className="admin__muted">Rekap rute (klik untuk memfilter):</small>
+              <div className="plad-rekap">
+                {rekap.slice(0, 30).map((g) => (
+                  <button key={`${g.dari}${g.tujuan}${g.tanggal}`} onClick={() => setF((v) => ({ ...v, dari: g.dari, tujuan: g.tujuan, tanggal: g.tanggal }))}>
+                    {dariSingkat(g.dari)} → {tujuanPendek(g.tujuan) || "?"} · {tglPendek(g.tanggal)} · <b>{g.n} org</b>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          <div className="plad-tools">
+            <span className="admin__muted">
+              {tampil.length} ditampilkan · {pilih.size} dipilih
+            </span>
+            <button onClick={ekspor}>Unduh manifest + NIK ({pilih.size || tampil.length})</button>
+            <button onClick={eksporTanpaNik}>Unduh rekap tanpa NIK</button>
+            {pilih.size > 0 && <button onClick={() => setPilih(new Set())}>Batal pilih</button>}
+            {pilih.size > 0 && <button onClick={hapusPilih}>Hapus akun terpilih</button>}
+          </div>
+
+          {pilih.size > 0 && (
+            <div className="plad-bulk">
+              <select value={ubah.status} onChange={(e) => setUbah((v) => ({ ...v, status: e.target.value }))}>
+                <option value="">Ubah status…</option>
+                {STATUS_TIKET.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+              <input placeholder="Maskapai / armada" value={ubah.maskapai} onChange={(e) => setUbah((v) => ({ ...v, maskapai: e.target.value }))} />
+              <input placeholder="Kode booking" value={ubah.kodeBooking} onChange={(e) => setUbah((v) => ({ ...v, kodeBooking: e.target.value }))} />
+              <input placeholder="Jadwal (mis. 14 Des · 09.40 · GA 123)" value={ubah.jadwal} onChange={(e) => setUbah((v) => ({ ...v, jadwal: e.target.value }))} />
+              <input placeholder="Alasan (jika ditolak/batal)" value={ubah.alasan} onChange={(e) => setUbah((v) => ({ ...v, alasan: e.target.value }))} />
+              <input placeholder="Info untuk peserta (titik kumpul, dll.)" value={ubah.catatanAdmin} onChange={(e) => setUbah((v) => ({ ...v, catatanAdmin: e.target.value }))} />
+              <button className="btn btn--small" onClick={terapkan}>
+                Terapkan ke {pilih.size} peserta
+              </button>
+            </div>
+          )}
+          {pesan && <p className="admin__status">{pesan}</p>}
+
+          <div className="plad-wrap">
+            <table className="plad-table">
+              <thead>
+                <tr>
+                  <th>
+                    <input
+                      type="checkbox"
+                      checked={semuaTerpilih}
+                      onChange={() => setPilih(semuaTerpilih ? new Set() : new Set(tampil.map((r) => r.wa)))}
+                      aria-label="Pilih semua yang ditampilkan"
+                    />
+                  </th>
+                  <th>Peserta</th>
+                  <th>Cabang</th>
+                  <th>Inap</th>
+                  <th>Rute</th>
+                  <th>NIK</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {tampil.map((r) => (
+                  <tr key={r.wa}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={pilih.has(r.wa)}
+                        onChange={() =>
+                          setPilih((s) => {
+                            const n = new Set(s);
+                            n.has(r.wa) ? n.delete(r.wa) : n.add(r.wa);
+                            return n;
+                          })
+                        }
+                      />
+                    </td>
+                    <td>
+                      <b>{r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}` : r.nama}</b>
+                      <br />
+                      <a href={`https://wa.me/${r.wa}`} target="_blank" rel="noopener noreferrer">
+                        {waTampil(r.wa)}
+                      </a>{" "}
+                      · {r.status}
+                    </td>
+                    <td>{r.cabang}</td>
+                    <td>
+                      {r.penginapan}
+                      <br />
+                      Kamar {r.kamar}
+                    </td>
+                    <td>
+                      {r.tiket ? (
+                        <>
+                          {dariSingkat(r.tiket.dari)} → {r.tiket.tujuan || "-"}
+                          <br />
+                          {tglPendek(r.tiket.tanggal)}
+                          {r.tiket.catatan && <em title={r.tiket.catatan}> · ada catatan</em>}
+                        </>
+                      ) : (
+                        <span className="admin__muted">belum isi</span>
+                      )}
+                    </td>
+                    <td>{r.tiket?.nik || "-"}</td>
+                    <td>
+                      <span className="plad-badge" data-s={r.tiket?.status ?? ""}>
+                        {r.tiket?.status ?? "—"}
+                      </span>
+                      {r.tiket?.kodeBooking && (
+                        <>
+                          <br />
+                          {r.tiket.kodeBooking}
+                        </>
+                      )}
+                    </td>
+                    <td>
+                      <button onClick={() => resetPin(r)}>Reset PIN</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <details style={{ marginTop: 16 }}>
+            <summary>Keamanan data & log</summary>
+            <p className="admin__muted">Setiap unduhan manifest dengan NIK dan perubahan status tercatat di bawah. Setelah semua peserta berangkat, hapus NIK dari sistem.</p>
+            <button onClick={hapusNik} style={{ margin: "10px 0" }}>
+              Hapus semua NIK
+            </button>
+            <ul className="admin__muted" style={{ fontSize: 12, display: "grid", gap: 4 }}>
+              {log.map((l, i) => (
+                <li key={i}>{l}</li>
+              ))}
+            </ul>
+          </details>
+        </>
+      )}
+    </section>
+  );
+}

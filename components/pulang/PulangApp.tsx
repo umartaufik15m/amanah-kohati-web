@@ -1,0 +1,406 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Cari, { type Opsi } from "./Cari";
+import { BADKO_CABANG, BANDARA, GELAR, KONTAK_UMAR, PENGINAPAN, STATUS_PESERTA, TITIK_BERANGKAT } from "@/lib/pulang-data";
+
+type Akun = { wa: string; nama: string; badko: string; cabang: string; status: string; penginapan: string; kamar: string };
+type Tiket = {
+  dari: string;
+  tujuan: string;
+  tanggal: string;
+  namaKtp: string;
+  gelar: string;
+  nik: string;
+  catatan: string;
+  status: string;
+  alasan?: string;
+  maskapai?: string;
+  kodeBooking?: string;
+  jadwal?: string;
+  catatanAdmin?: string;
+  bisaUbah: boolean;
+};
+
+const ALUR = ["Terdaftar", "Terverifikasi", "Diproses", "Tiket Terbit", "Berangkat"];
+const waUmar = (pesan: string) => `https://wa.me/${KONTAK_UMAR.wa}?text=${encodeURIComponent(pesan)}`;
+const tgl = (d: string) => (d ? new Date(d + "T00:00:00+07:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "-");
+const labelDari = (id: string) => TITIK_BERANGKAT.find((t) => t.id === id)?.label ?? id;
+
+async function kirim(url: string, body?: unknown) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Terjadi kesalahan. Coba lagi.");
+  return j;
+}
+
+function TombolUmar({ teks = "Hubungi Umar", pesan = "Halo Kak Umar, saya peserta Munas KOHATI ingin bertanya soal tiket kepulangan." }) {
+  return (
+    <a className="btn btn--ghost-pink btn--small" href={waUmar(pesan)} target="_blank" rel="noopener noreferrer">
+      {teks} · {KONTAK_UMAR.tampil}
+    </a>
+  );
+}
+
+// ---------------- Masuk / Daftar ----------------
+function Gerbang({ selesai }: { selesai: () => void }) {
+  const [mode, setMode] = useState<"masuk" | "daftar">("masuk");
+  const [f, setF] = useState({ wa: "", pin: "", pin2: "", nama: "", cabang: "", status: "", penginapan: "", kamar: "", website: "" });
+  const [galat, setGalat] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((v) => ({ ...v, [k]: e.target.value }));
+  const opsiCabang: Opsi[] = useMemo(() => BADKO_CABANG.flatMap((b) => b.cabang.map((c) => ({ nilai: c, label: c, grup: b.badko }))), []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setGalat("");
+    if (mode === "daftar" && f.pin !== f.pin2) return setGalat("Konfirmasi PIN tidak sama.");
+    setBusy(true);
+    try {
+      await kirim(mode === "masuk" ? "/api/pulang/masuk" : "/api/pulang/daftar", f);
+      selesai();
+    } catch (err) {
+      setGalat((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="pl-card">
+      <div className="pl-tabs" role="tablist">
+        <button role="tab" aria-selected={mode === "masuk"} className={mode === "masuk" ? "is-on" : ""} onClick={() => setMode("masuk")}>
+          Masuk
+        </button>
+        <button role="tab" aria-selected={mode === "daftar"} className={mode === "daftar" ? "is-on" : ""} onClick={() => setMode("daftar")}>
+          Buat Akun
+        </button>
+      </div>
+      <form className="aspirasi__form" onSubmit={submit}>
+        <label>
+          Nomor WhatsApp
+          <input inputMode="tel" placeholder="08xxxxxxxxxx" value={f.wa} onChange={set("wa")} required />
+        </label>
+        {mode === "daftar" && (
+          <>
+            <label>
+              Nama lengkap
+              <input value={f.nama} onChange={set("nama")} required maxLength={80} />
+            </label>
+            <label>
+              Asal cabang
+              <Cari opsi={opsiCabang} value={f.cabang} onChange={(v) => setF((x) => ({ ...x, cabang: v }))} placeholder="Ketik nama cabang atau badko…" />
+            </label>
+            <div className="aspirasi__row">
+              <label>
+                Status peserta
+                <select value={f.status} onChange={set("status")} required>
+                  <option value="">Pilih…</option>
+                  {STATUS_PESERTA.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Penginapan
+                <select value={f.penginapan} onChange={set("penginapan")} required>
+                  <option value="">Pilih…</option>
+                  {PENGINAPAN.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label>
+              Nomor kamar
+              <input value={f.kamar} onChange={set("kamar")} required maxLength={20} />
+            </label>
+          </>
+        )}
+        <div className={mode === "daftar" ? "aspirasi__row" : ""}>
+          <label>
+            {mode === "daftar" ? "Buat PIN (6 angka)" : "PIN (6 angka)"}
+            <input type="password" inputMode="numeric" pattern="\d{6}" maxLength={6} value={f.pin} onChange={set("pin")} required />
+          </label>
+          {mode === "daftar" && (
+            <label>
+              Ulangi PIN
+              <input type="password" inputMode="numeric" pattern="\d{6}" maxLength={6} value={f.pin2} onChange={set("pin2")} required />
+            </label>
+          )}
+        </div>
+        <input className="aspirasi__hp" tabIndex={-1} autoComplete="off" value={f.website} onChange={set("website")} aria-hidden="true" />
+        {mode === "daftar" && <p className="pl-note">Ingat PIN-mu. PIN dipakai setiap kali masuk untuk mengecek status tiket.</p>}
+        {galat && <p className="aspirasi__err">{galat}</p>}
+        <div className="aspirasi__submit">
+          <button className="btn" disabled={busy}>
+            {busy ? "Memproses…" : mode === "masuk" ? "Masuk" : "Buat Akun"}
+          </button>
+          {mode === "masuk" && <TombolUmar teks="Lupa PIN?" pesan="Halo Kak Umar, saya lupa PIN akun kepulangan Munas KOHATI. Nomor WA saya: " />}
+        </div>
+      </form>
+    </div>
+  );
+}
+
+// ---------------- Form tiket ----------------
+function FormTiket({ awal, akun, selesai, batal }: { awal: Tiket | null; akun: Akun; selesai: (t: Tiket) => void; batal?: () => void }) {
+  const [f, setF] = useState({
+    dari: awal?.dari ?? "",
+    tujuan: awal?.tujuan ?? "",
+    tanggal: awal?.tanggal ?? "",
+    namaKtp: awal?.namaKtp ?? akun.nama,
+    gelar: awal?.gelar ?? "Nn",
+    nik: "",
+    catatan: awal?.catatan ?? "",
+    setuju: false,
+  });
+  const [galat, setGalat] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF((v) => ({ ...v, [k]: e.target.value }));
+  const opsiBandara: Opsi[] = useMemo(() => BANDARA.map((b) => ({ nilai: `${b.kode} — ${b.nama}, ${b.kota}`, label: `${b.kota} · ${b.nama} (${b.kode})`, kata: b.kode })), []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setGalat("");
+    setBusy(true);
+    try {
+      const j = await kirim("/api/pulang/tiket", f);
+      selesai(j.tiket);
+    } catch (err) {
+      setGalat((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="pl-card aspirasi__form" onSubmit={submit}>
+      <h2 className="pl-h2">Data Tiket Kepulangan</h2>
+      <label>
+        Berangkat dari
+        <select value={f.dari} onChange={(e) => setF((v) => ({ ...v, dari: e.target.value, tujuan: "" }))} required>
+          <option value="">Pilih titik keberangkatan…</option>
+          {TITIK_BERANGKAT.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {f.dari === "lainnya" && (
+        <div className="pl-info">
+          Untuk pilihan lain, tuliskan rencana kepulanganmu di catatan, lalu konfirmasi langsung ke Umar.
+          <div style={{ marginTop: 10 }}>
+            <TombolUmar pesan={`Halo Kak Umar, saya ${akun.nama} (${akun.cabang}) ingin konfirmasi kepulangan dengan moda lain.`} />
+          </div>
+        </div>
+      )}
+
+      {f.dari === "pesawat" && (
+        <label>
+          Bandara tujuan
+          <Cari opsi={opsiBandara} value={f.tujuan} onChange={(v) => setF((x) => ({ ...x, tujuan: v }))} placeholder="Ketik kota atau nama bandara, mis. Makassar" />
+        </label>
+      )}
+      {(f.dari === "kapal" || f.dari === "bus") && (
+        <label>
+          Kota tujuan
+          <input value={f.tujuan} onChange={set("tujuan")} placeholder={f.dari === "kapal" ? "mis. Merak, lalu lanjut ke Bandung" : "mis. Palembang"} required maxLength={120} />
+        </label>
+      )}
+
+      {f.dari && f.dari !== "lainnya" && (
+        <label>
+          Tanggal pulang
+          <input type="date" value={f.tanggal} onChange={set("tanggal")} required />
+        </label>
+      )}
+
+      <div className="aspirasi__row">
+        <label>
+          Sapaan
+          <select value={f.gelar} onChange={set("gelar")}>
+            {GELAR.map((g) => (
+              <option key={g}>{g}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Nama sesuai KTP
+          <input value={f.namaKtp} onChange={set("namaKtp")} required maxLength={80} />
+        </label>
+      </div>
+      <label>
+        NIK (16 digit)
+        <input inputMode="numeric" pattern="\d{16}" maxLength={16} value={f.nik} onChange={set("nik")} placeholder={awal?.nik ? `Tersimpan: ${awal.nik} — isi ulang untuk menyimpan perubahan` : ""} required />
+      </label>
+      <label>
+        Catatan (opsional)
+        <textarea rows={3} value={f.catatan} onChange={set("catatan")} maxLength={300} placeholder="Kebutuhan khusus, rencana lanjutan, dll." />
+      </label>
+      <label className="pl-cek">
+        <input type="checkbox" checked={f.setuju} onChange={(e) => setF((v) => ({ ...v, setuju: e.target.checked }))} />
+        <span>Saya setuju nama dan NIK saya digunakan hanya untuk pemesanan tiket kepulangan. NIK akan dihapus setelah perjalanan selesai.</span>
+      </label>
+      {galat && <p className="aspirasi__err">{galat}</p>}
+      <div className="aspirasi__submit">
+        <button className="btn" disabled={busy}>
+          {busy ? "Menyimpan…" : "Kirim Data Tiket"}
+        </button>
+        {batal && (
+          <button type="button" className="btn btn--ghost-pink" onClick={batal}>
+            Batal
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+// ---------------- Dashboard ----------------
+function Status({ t }: { t: Tiket }) {
+  const idx = ALUR.indexOf(t.status);
+  const gagal = t.status === "Ditolak" || t.status === "Batal";
+  return (
+    <div className="pl-card">
+      <h2 className="pl-h2">Status Tiket</h2>
+      {gagal ? (
+        <div className="pl-status pl-status--bad">
+          <b>{t.status}</b>
+          {t.alasan && <p>{t.alasan}</p>}
+        </div>
+      ) : (
+        <ol className="pl-steps">
+          {ALUR.map((s, i) => (
+            <li key={s} className={i < idx ? "is-done" : i === idx ? "is-now" : ""}>
+              <span>{i + 1}</span>
+              {s}
+            </li>
+          ))}
+        </ol>
+      )}
+      <dl className="pl-dl">
+        <dt>Rute</dt>
+        <dd>
+          {labelDari(t.dari)}
+          {t.tujuan && <> → {t.tujuan}</>}
+        </dd>
+        <dt>Tanggal</dt>
+        <dd>{tgl(t.tanggal)}</dd>
+        <dt>Penumpang</dt>
+        <dd>
+          {t.gelar} {t.namaKtp} · NIK {t.nik || "—"}
+        </dd>
+        {t.maskapai && (
+          <>
+            <dt>Maskapai / armada</dt>
+            <dd>{t.maskapai}</dd>
+          </>
+        )}
+        {t.jadwal && (
+          <>
+            <dt>Jadwal</dt>
+            <dd>{t.jadwal}</dd>
+          </>
+        )}
+        {t.kodeBooking && (
+          <>
+            <dt>Kode booking</dt>
+            <dd className="pl-kode">{t.kodeBooking}</dd>
+          </>
+        )}
+        {t.catatanAdmin && (
+          <>
+            <dt>Info dari panitia</dt>
+            <dd>{t.catatanAdmin}</dd>
+          </>
+        )}
+      </dl>
+    </div>
+  );
+}
+
+export default function PulangApp() {
+  const [muat, setMuat] = useState(true);
+  const [akun, setAkun] = useState<Akun | null>(null);
+  const [tiket, setTiket] = useState<Tiket | null>(null);
+  const [edit, setEdit] = useState(false);
+  const [galat, setGalat] = useState("");
+
+  async function segarkan() {
+    setMuat(true);
+    try {
+      const r = await fetch("/api/pulang/saya", { cache: "no-store" });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      setAkun(j.akun);
+      setTiket(j.tiket);
+    } catch (e) {
+      setGalat((e as Error).message || "Gagal memuat.");
+    } finally {
+      setMuat(false);
+    }
+  }
+  useEffect(() => {
+    segarkan();
+  }, []);
+
+  async function keluar() {
+    await kirim("/api/pulang/keluar");
+    setAkun(null);
+    setTiket(null);
+  }
+
+  if (muat) return <p className="pl-muted">Memuat…</p>;
+  if (galat) return <p className="aspirasi__err">{galat}</p>;
+  if (!akun) return <Gerbang selesai={segarkan} />;
+
+  return (
+    <div className="pl-grid">
+      <div className="pl-card pl-akun">
+        <div>
+          <small>Masuk sebagai</small>
+          <b>{akun.nama}</b>
+          <p>
+            {akun.cabang} · {akun.status}
+            <br />
+            {akun.penginapan}, kamar {akun.kamar}
+          </p>
+        </div>
+        <div className="pl-akun__aksi">
+          <button className="btn btn--ghost-pink btn--small" onClick={segarkan}>
+            Muat ulang
+          </button>
+          <button className="btn btn--ghost-pink btn--small" onClick={keluar}>
+            Keluar
+          </button>
+        </div>
+      </div>
+
+      {tiket && !edit && <Status t={tiket} />}
+      {tiket && !edit && tiket.bisaUbah && (
+        <button className="btn btn--outline-green" onClick={() => setEdit(true)}>
+          Ubah data tiket
+        </button>
+      )}
+      {(!tiket || edit) && (
+        <FormTiket
+          awal={tiket}
+          akun={akun}
+          batal={tiket ? () => setEdit(false) : undefined}
+          selesai={(t) => {
+            setTiket(t);
+            setEdit(false);
+          }}
+        />
+      )}
+
+      <div className="pl-bantuan">
+        <span>Ada kendala atau perubahan rencana?</span>
+        <TombolUmar pesan={`Halo Kak Umar, saya ${akun.nama} (${akun.cabang}) ingin bertanya soal tiket kepulangan.`} />
+      </div>
+    </div>
+  );
+}

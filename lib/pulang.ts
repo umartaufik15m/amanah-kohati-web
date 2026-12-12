@@ -1,0 +1,314 @@
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { cookies } from "next/headers";
+import { redis, redisAktif } from "@/lib/redis";
+import { BADKO_CABANG, GELAR, PENGINAPAN, STATUS_PESERTA, STATUS_TIKET, TITIK_BERANGKAT, cariBadko, type StatusTiket } from "@/lib/pulang-data";
+
+/**
+ * Pendaftaran kepulangan peserta Munas.
+ * Akun: nomor WA + PIN 6 digit (tanpa OTP). NIK dienkripsi AES-256-GCM sebelum disimpan.
+ * Data di Upstash Redis:
+ *   ak:pl:akun   hash  wa -> Akun (JSON)
+ *   ak:pl:tiket  hash  wa -> Tiket (JSON, nik terenkripsi)
+ *   ak:pl:gagal:<wa>  hitungan salah PIN (kedaluwarsa 15 menit)
+ *   ak:pl:log    list  catatan ekspor & penghapusan NIK
+ */
+const K_AKUN = "ak:pl:akun";
+const K_TIKET = "ak:pl:tiket";
+const K_LOG = "ak:pl:log";
+const K_BUKA = "ak:pl:buka";
+export const COOKIE_PULANG = "amanah_pulang";
+const MAX_AGE = 60 * 60 * 24 * 14;
+
+export const pulangSiap = () => redisAktif();
+
+/** Halaman publik hanya aktif bila env PULANG_AKTIF=1 (sengaja disembunyikan sampai hasil Munas). */
+export const pulangTerbuka = () => process.env.PULANG_AKTIF === "1";
+
+export type Akun = {
+  wa: string;
+  nama: string;
+  badko: string;
+  cabang: string;
+  status: string;
+  penginapan: string;
+  kamar: string;
+  pin: string; // salt:hash
+  dibuat: string;
+};
+export type AkunPublik = Omit<Akun, "pin">;
+
+export type Tiket = {
+  dari: string;
+  tujuan: string; // bandara "KODE — Nama, Kota" / kota bebas
+  tanggal: string; // YYYY-MM-DD
+  namaKtp: string;
+  gelar: string;
+  nik: string; // terenkripsi
+  catatan: string;
+  status: StatusTiket;
+  alasan?: string;
+  maskapai?: string;
+  kodeBooking?: string;
+  jadwal?: string; // contoh "14 Des 2026 · 09.40 · GA 123"
+  catatanAdmin?: string;
+  dibuat: string;
+  diperbarui: string;
+};
+
+// ---------- utilitas ----------
+export function normalWa(v: string) {
+  let d = String(v || "").replace(/\D/g, "");
+  if (d.startsWith("0")) d = "62" + d.slice(1);
+  else if (d.startsWith("8")) d = "62" + d;
+  return /^628\d{7,12}$/.test(d) ? d : "";
+}
+export const bersih = (v: unknown, max: number) =>
+  String(v ?? "")
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+
+function rahasia() {
+  return process.env.PULANG_SECRET || process.env.ADMIN_PASSWORD || "";
+}
+function kunciNik() {
+  return createHash("sha256").update("nik:" + (process.env.NIK_KEY || rahasia())).digest();
+}
+export function enkripNik(nik: string) {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", kunciNik(), iv);
+  const enc = Buffer.concat([c.update(nik, "utf8"), c.final()]);
+  return [iv, c.getAuthTag(), enc].map((b) => b.toString("base64")).join(".");
+}
+export function dekripNik(s: string) {
+  if (!s) return "";
+  try {
+    const [iv, tag, enc] = s.split(".").map((x) => Buffer.from(x, "base64"));
+    const d = createDecipheriv("aes-256-gcm", kunciNik(), iv);
+    d.setAuthTag(tag);
+    return Buffer.concat([d.update(enc), d.final()]).toString("utf8");
+  } catch {
+    return "";
+  }
+}
+export const samarkanNik = (nik: string) => (nik ? nik.slice(0, 4) + "••••••••" + nik.slice(-4) : "");
+
+function hashPin(pin: string, salt = randomBytes(16).toString("hex")) {
+  return `${salt}:${scryptSync(pin, salt, 32).toString("hex")}`;
+}
+function pinCocok(pin: string, simpan: string) {
+  const [salt, h] = simpan.split(":");
+  if (!salt || !h) return false;
+  const a = Buffer.from(scryptSync(pin, salt, 32).toString("hex"));
+  const b = Buffer.from(h);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// ---------- sesi peserta ----------
+const tanda = (v: string) => createHmac("sha256", "pulang:" + rahasia()).update(v).digest("hex");
+export function buatSesi(wa: string) {
+  const exp = String(Date.now() + MAX_AGE * 1000);
+  return `${wa}.${exp}.${tanda(wa + "." + exp)}`;
+}
+export async function waDariSesi() {
+  const v = (await cookies()).get(COOKIE_PULANG)?.value || "";
+  const [wa, exp, sig] = v.split(".");
+  if (!wa || !exp || !sig || Number(exp) < Date.now() || !rahasia()) return "";
+  const a = Buffer.from(sig);
+  const b = Buffer.from(tanda(wa + "." + exp));
+  return a.length === b.length && timingSafeEqual(a, b) ? wa : "";
+}
+export const opsiCookie = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+  maxAge: MAX_AGE,
+};
+
+// ---------- pendaftaran dibuka / ditutup (oleh admin) ----------
+export async function pendaftaranDibuka() {
+  const [v] = await redis([["GET", K_BUKA]]);
+  return v !== "0";
+}
+export async function setPendaftaran(buka: boolean) {
+  await redis([["SET", K_BUKA, buka ? "1" : "0"]]);
+}
+
+// ---------- akun ----------
+export function validasiAkun(b: Record<string, unknown>) {
+  const wa = normalWa(String(b.wa ?? ""));
+  const nama = bersih(b.nama, 80);
+  const cabang = bersih(b.cabang, 100);
+  const status = bersih(b.status, 20);
+  const penginapan = bersih(b.penginapan, 40);
+  const kamar = bersih(b.kamar, 20);
+  const pin = String(b.pin ?? "");
+  if (!wa) return { galat: "Nomor WhatsApp tidak valid." };
+  if (nama.length < 3) return { galat: "Nama wajib diisi." };
+  if (!BADKO_CABANG.some((x) => x.cabang.includes(cabang))) return { galat: "Pilih asal cabang dari daftar." };
+  if (!(STATUS_PESERTA as readonly string[]).includes(status)) return { galat: "Pilih status peserta." };
+  if (!(PENGINAPAN as readonly string[]).includes(penginapan)) return { galat: "Pilih penginapan." };
+  if (!kamar) return { galat: "Nomor kamar wajib diisi." };
+  if (!/^\d{6}$/.test(pin)) return { galat: "PIN harus 6 digit angka." };
+  return { data: { wa, nama, cabang, badko: cariBadko(cabang), status, penginapan, kamar, pin } };
+}
+
+export async function daftarAkun(d: { wa: string; nama: string; cabang: string; badko: string; status: string; penginapan: string; kamar: string; pin: string }) {
+  const akun: Akun = { ...d, pin: hashPin(d.pin), dibuat: new Date().toISOString() };
+  const [ok] = await redis([["HSETNX", K_AKUN, d.wa, JSON.stringify(akun)]]);
+  return ok === 1;
+}
+
+export async function masuk(waMentah: string, pin: string): Promise<{ ok: true; wa: string } | { ok: false; galat: string }> {
+  const wa = normalWa(waMentah);
+  if (!wa || !/^\d{6}$/.test(pin)) return { ok: false, galat: "Nomor WA atau PIN salah." };
+  const kGagal = `ak:pl:gagal:${wa}`;
+  const [gagal, raw] = await redis([["GET", kGagal], ["HGET", K_AKUN, wa]]);
+  if (Number(gagal) >= 5) return { ok: false, galat: "Terlalu banyak percobaan. Coba lagi 15 menit lagi, atau hubungi Umar." };
+  const akun = raw ? (JSON.parse(String(raw)) as Akun) : null;
+  if (!akun || !pinCocok(pin, akun.pin)) {
+    await redis([["INCR", kGagal], ["EXPIRE", kGagal, 900]]);
+    return { ok: false, galat: "Nomor WA atau PIN salah." };
+  }
+  await redis([["DEL", kGagal]]);
+  return { ok: true, wa };
+}
+
+export async function getAkun(wa: string): Promise<AkunPublik | null> {
+  const [raw] = await redis([["HGET", K_AKUN, wa]]);
+  if (!raw) return null;
+  const { pin: _pin, ...rest } = JSON.parse(String(raw)) as Akun;
+  return rest;
+}
+
+export async function resetPin(wa: string, pinBaru: string) {
+  const [raw] = await redis([["HGET", K_AKUN, wa]]);
+  if (!raw) return false;
+  const a = JSON.parse(String(raw)) as Akun;
+  a.pin = hashPin(pinBaru);
+  await redis([["HSET", K_AKUN, wa, JSON.stringify(a)], ["DEL", `ak:pl:gagal:${wa}`]]);
+  return true;
+}
+
+// ---------- tiket ----------
+const BISA_DIUBAH: StatusTiket[] = ["Terdaftar", "Ditolak"];
+
+export async function getTiket(wa: string): Promise<Tiket | null> {
+  const [raw] = await redis([["HGET", K_TIKET, wa]]);
+  return raw ? (JSON.parse(String(raw)) as Tiket) : null;
+}
+
+export function validasiTiket(b: Record<string, unknown>) {
+  const dari = bersih(b.dari, 20);
+  const tujuan = bersih(b.tujuan, 120);
+  const tanggal = bersih(b.tanggal, 10);
+  const namaKtp = bersih(b.namaKtp, 80);
+  const gelar = bersih(b.gelar, 4);
+  const nik = String(b.nik ?? "").replace(/\D/g, "");
+  const catatan = bersih(b.catatan, 300);
+  if (!TITIK_BERANGKAT.some((t) => t.id === dari)) return { galat: "Pilih titik keberangkatan." };
+  if (dari !== "lainnya" && !tujuan) return { galat: "Tujuan wajib diisi." };
+  if (dari !== "lainnya" && !/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return { galat: "Tanggal pulang wajib diisi." };
+  if (namaKtp.length < 3) return { galat: "Nama sesuai KTP wajib diisi." };
+  if (!(GELAR as readonly string[]).includes(gelar)) return { galat: "Pilih sapaan (Nn/Ny/Tn)." };
+  if (!/^\d{16}$/.test(nik)) return { galat: "NIK harus 16 digit angka." };
+  if (b.setuju !== true) return { galat: "Centang persetujuan penggunaan data." };
+  return { data: { dari, tujuan, tanggal, namaKtp, gelar, nik, catatan } };
+}
+
+export async function simpanTiket(wa: string, d: { dari: string; tujuan: string; tanggal: string; namaKtp: string; gelar: string; nik: string; catatan: string }) {
+  const lama = await getTiket(wa);
+  if (lama && !BISA_DIUBAH.includes(lama.status)) return { galat: `Tiket sudah berstatus "${lama.status}" dan tidak bisa diubah. Hubungi Umar.` };
+  const now = new Date().toISOString();
+  const t: Tiket = { ...d, nik: enkripNik(d.nik), status: "Terdaftar", dibuat: lama?.dibuat ?? now, diperbarui: now };
+  await redis([["HSET", K_TIKET, wa, JSON.stringify(t)]]);
+  return { ok: true };
+}
+
+/** Bentuk tiket yang aman untuk peserta: NIK disamarkan. */
+export function tiketPublik(t: Tiket | null) {
+  if (!t) return null;
+  return { ...t, nik: samarkanNik(dekripNik(t.nik)), bisaUbah: BISA_DIUBAH.includes(t.status) };
+}
+
+// ---------- admin ----------
+export type Baris = AkunPublik & { tiket: (Omit<Tiket, "nik"> & { nik: string }) | null };
+
+export async function semuaData(nikLengkap = false): Promise<Baris[]> {
+  const [a, t] = await redis([["HGETALL", K_AKUN], ["HGETALL", K_TIKET]]);
+  const akun = new Map<string, Akun>();
+  const arrA = (a as string[]) ?? [];
+  for (let i = 0; i < arrA.length; i += 2) {
+    try {
+      akun.set(arrA[i], JSON.parse(arrA[i + 1]));
+    } catch {}
+  }
+  const tiket = new Map<string, Tiket>();
+  const arrT = (t as string[]) ?? [];
+  for (let i = 0; i < arrT.length; i += 2) {
+    try {
+      tiket.set(arrT[i], JSON.parse(arrT[i + 1]));
+    } catch {}
+  }
+  const out: Baris[] = [];
+  for (const [wa, ak] of akun) {
+    const { pin: _p, ...pub } = ak;
+    const tk = tiket.get(wa);
+    let nik = "";
+    if (tk?.nik) {
+      const plain = dekripNik(tk.nik);
+      nik = nikLengkap ? plain : samarkanNik(plain);
+    }
+    out.push({ ...pub, tiket: tk ? { ...tk, nik } : null });
+  }
+  return out.sort((x, y) => x.dibuat.localeCompare(y.dibuat));
+}
+
+export async function ubahMassal(was: string[], ubah: { status?: string; alasan?: string; maskapai?: string; kodeBooking?: string; jadwal?: string; catatanAdmin?: string }) {
+  if (ubah.status && !(STATUS_TIKET as readonly string[]).includes(ubah.status)) return 0;
+  const raws = await redis(was.map((w) => ["HGET", K_TIKET, w]));
+  const now = new Date().toISOString();
+  const cmds: (string | number)[][] = [];
+  raws.forEach((raw, i) => {
+    if (!raw) return;
+    const t = JSON.parse(String(raw)) as Tiket;
+    if (ubah.status) t.status = ubah.status as StatusTiket;
+    for (const k of ["alasan", "maskapai", "kodeBooking", "jadwal", "catatanAdmin"] as const) {
+      if (ubah[k] !== undefined) t[k] = bersih(ubah[k], 200) || undefined;
+    }
+    t.diperbarui = now;
+    cmds.push(["HSET", K_TIKET, was[i], JSON.stringify(t)]);
+  });
+  if (cmds.length) await redis(cmds);
+  return cmds.length;
+}
+
+export async function hapusPeserta(wa: string) {
+  await redis([["HDEL", K_AKUN, wa], ["HDEL", K_TIKET, wa]]);
+}
+
+/** Menghapus NIK dari semua tiket (setelah perjalanan selesai). */
+export async function hapusSemuaNik() {
+  const [t] = await redis([["HGETALL", K_TIKET]]);
+  const arr = (t as string[]) ?? [];
+  const cmds: (string | number)[][] = [];
+  for (let i = 0; i < arr.length; i += 2) {
+    const tk = JSON.parse(arr[i + 1]) as Tiket;
+    if (!tk.nik) continue;
+    tk.nik = "";
+    cmds.push(["HSET", K_TIKET, arr[i], JSON.stringify(tk)]);
+  }
+  cmds.push(["LPUSH", K_LOG, `${new Date().toISOString()} · hapus semua NIK (${cmds.length} tiket)`]);
+  await redis(cmds);
+  return cmds.length - 1;
+}
+
+export async function catat(pesan: string) {
+  await redis([["LPUSH", K_LOG, `${new Date().toISOString()} · ${pesan}`], ["LTRIM", K_LOG, 0, 199]]);
+}
+export async function bacaLog() {
+  const [l] = await redis([["LRANGE", K_LOG, 0, 49]]);
+  return (l as string[]) ?? [];
+}

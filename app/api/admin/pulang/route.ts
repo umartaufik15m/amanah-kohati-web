@@ -1,0 +1,52 @@
+import { isAdmin } from "@/lib/auth";
+import { bacaLog, catat, hapusPeserta, hapusSemuaNik, normalWa, pendaftaranDibuka, pulangSiap, pulangTerbuka, resetPin, semuaData, setPendaftaran, ubahMassal } from "@/lib/pulang";
+import { json } from "@/lib/pulang-api";
+
+export const dynamic = "force-dynamic";
+const tolak = () => json({ error: "Tidak diizinkan." }, 401);
+
+export async function GET() {
+  if (!(await isAdmin())) return tolak();
+  if (!pulangSiap()) return json({ aktif: false });
+  const [data, buka, log] = await Promise.all([semuaData(false), pendaftaranDibuka(), bacaLog()]);
+  return json({ aktif: true, terbuka: pulangTerbuka(), buka, data, log });
+}
+
+export async function POST(req: Request) {
+  if (!(await isAdmin())) return tolak();
+  const b = await req.json().catch(() => ({}));
+  const was: string[] = Array.isArray(b.was) ? b.was.map((w: unknown) => normalWa(String(w))).filter(Boolean) : [];
+  switch (b.aksi) {
+    case "ubah": {
+      const n = await ubahMassal(was, b.ubah ?? {});
+      if (b.ubah?.status) await catat(`ubah status ${n} tiket → ${b.ubah.status}`);
+      return json({ ok: true, n });
+    }
+    case "ekspor": {
+      const semua = await semuaData(true);
+      const pilih = new Set(was);
+      const data = semua.filter((r) => pilih.has(r.wa));
+      await catat(`ekspor ${data.length} data (dengan NIK)`);
+      return json({ ok: true, data });
+    }
+    case "buka":
+      await setPendaftaran(Boolean(b.buka));
+      await catat(b.buka ? "pendaftaran dibuka" : "pendaftaran ditutup");
+      return json({ ok: true });
+    case "resetPin": {
+      const pin = String(b.pin ?? "");
+      if (was.length !== 1 || !/^\d{6}$/.test(pin)) return json({ error: "Data tidak valid." }, 400);
+      const ok = await resetPin(was[0], pin);
+      if (ok) await catat(`reset PIN ${was[0].slice(0, 5)}••••`);
+      return json({ ok });
+    }
+    case "hapus":
+      for (const w of was) await hapusPeserta(w);
+      await catat(`hapus ${was.length} peserta`);
+      return json({ ok: true });
+    case "hapusNik":
+      return json({ ok: true, n: await hapusSemuaNik() });
+    default:
+      return json({ error: "Aksi tidak dikenal." }, 400);
+  }
+}

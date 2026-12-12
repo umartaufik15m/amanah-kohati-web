@@ -5,6 +5,7 @@ import type { Berita } from "@/app/data";
 import type { Aspirasi } from "@/lib/aspirasi";
 import AdminAspirasi from "./AdminAspirasi";
 import AdminStatistik from "./AdminStatistik";
+import AdminPulang from "./AdminPulang";
 
 type Form = {
   judul: string;
@@ -225,6 +226,8 @@ export default function AdminPanel({ awal, blob, aspirasi, galatAspirasi = [] }:
         </ul>
         <p className="admin__muted">Berita bawaan (yang ditulis di kode) tidak muncul di daftar ini.</p>
       </section>
+
+      <AdminPulang />
 
       <AdminStatistik />
 
