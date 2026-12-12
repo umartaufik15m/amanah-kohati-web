@@ -66,6 +66,16 @@ function jepit(img: ImageBitmap | HTMLImageElement, p: Pandang): Pandang {
   return { zoom: p.zoom, ox: Math.min(mx, Math.max(-mx, p.ox)), oy: Math.min(my, Math.max(-my, p.oy)) };
 }
 
+function bungaPutar(c: CanvasRenderingContext2D, x: number, y: number, u: number, r: number, o: number) {
+  if (!kelopak || !kelopak.complete || !kelopak.naturalWidth) return;
+  c.save();
+  c.globalAlpha = o;
+  c.translate(x, y);
+  c.rotate(r);
+  c.drawImage(kelopak, -u / 2, -u / 2, u, u);
+  c.restore();
+}
+
 function gambar(c: CanvasRenderingContext2D, t: number, img: ImageBitmap | HTMLImageElement | null, p: Pandang, logo: HTMLImageElement | null, final = false) {
   c.save();
   c.setTransform(S, 0, 0, S, 0, 0);
@@ -83,6 +93,9 @@ function gambar(c: CanvasRenderingContext2D, t: number, img: ImageBitmap | HTMLI
   g.addColorStop(1, "rgba(240,194,210,0.55)");
   c.fillStyle = g;
   c.fillRect(0, 3000, DW, DH - 3000);
+
+  // bunga berputar belakang (pojok kanan bawah)
+  bungaPutar(c, FOTO.x + FOTO.w - 20, FOTO.y + FOTO.h - 40, 700, (t / DURASI) * Math.PI * 2, 0.92);
 
   // foto
   c.save();
@@ -119,23 +132,8 @@ function gambar(c: CanvasRenderingContext2D, t: number, img: ImageBitmap | HTMLI
   kotakBulat(c, FOTO.x, FOTO.y, FOTO.w, FOTO.h, FOTO.r);
   c.stroke();
 
-  // bunga berputar menimpa frame
-  if (kelopak && kelopak.complete && kelopak.naturalWidth) {
-    const a = (t / DURASI) * Math.PI * 2;
-    const bunga: [number, number, number, number, number][] = [
-      [FOTO.x + 40, FOTO.y + 60, 620, a, 0.92],
-      [FOTO.x + FOTO.w - 20, FOTO.y + FOTO.h - 40, 700, -a, 0.92],
-      [FOTO.x + FOTO.w - 60, FOTO.y + 20, 300, -a * 2, 0.9],
-    ];
-    for (const [x, y, u, r, o] of bunga) {
-      c.save();
-      c.globalAlpha = o;
-      c.translate(x, y);
-      c.rotate(r);
-      c.drawImage(kelopak, -u / 2, -u / 2, u, u);
-      c.restore();
-    }
-  }
+  // bunga berputar depan (pojok kanan atas)
+  bungaPutar(c, FOTO.x + FOTO.w - 30, FOTO.y + 10, 560, -(t / DURASI) * Math.PI * 2, 0.92);
 
   // logo atas
   if (logo && logo.complete && logo.naturalWidth) {
