@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { isAdmin } from "@/lib/auth";
 import { pulangSiap, pulangTerbuka } from "@/lib/pulang";
 import PulangApp from "@/components/pulang/PulangApp";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Tiket Kepulangan Peserta Munas — Amanah KOHATI",
+  title: "Tiket Kepulangan Peserta Munas KOHATI XXVI",
   robots: { index: false, follow: false },
 };
 
@@ -16,10 +15,7 @@ export default async function PulangPage() {
   return (
     <main className="pl">
       <header className="pl-head">
-        <Link href="/" className="pl-logo">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/images/Logo Amanah White.png" alt="Amanah KOHATI" />
-        </Link>
+        <span className="pl-brand">Munas KOHATI XXVI · Bandar Lampung</span>
       </header>
       <section className="container container--article pl-body">
         <p className="kicker kicker--pink">Munas KOHATI XXVI</p>
@@ -33,7 +29,7 @@ export default async function PulangPage() {
         ) : (
           <div className="pl-card">
             <b>Pendaftaran belum dibuka.</b>
-            <p className="pl-muted">Informasi akan diumumkan melalui @amanahkohati.</p>
+            <p className="pl-muted">Informasi akan diumumkan oleh panitia.</p>
           </div>
         )}
       </section>
