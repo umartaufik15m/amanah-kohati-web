@@ -5,7 +5,7 @@ import PulangApp from "@/components/pulang/PulangApp";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Tiket Kepulangan Peserta Munas KOHATI XXVI",
+  title: "Dashboard Peserta MUNAS KOHATI XXVI",
   robots: { index: false, follow: false },
 };
 
@@ -18,9 +18,9 @@ export default async function PulangPage() {
         <span className="pl-brand">Munas KOHATI XXVI · Bandar Lampung</span>
       </header>
       <section className="container container--article pl-body">
-        <p className="kicker kicker--pink">Munas KOHATI XXVI</p>
-        <h1 className="pl-h1">Tiket Kepulangan Peserta</h1>
-        <p className="pl-lead">Buat akun dengan nomor WhatsApp dan PIN, isi data kepulangan, lalu pantau status tiketmu di halaman ini.</p>
+        <p className="kicker kicker--pink">Bandar Lampung</p>
+        <h1 className="pl-h1">Dashboard Peserta MUNAS KOHATI XXVI</h1>
+        <p className="pl-lead">Satu akun untuk memantau semua kebutuhanmu selama Munas: profil dan penginapan, pengajuan tiket kepulangan beserta status dan jadwalnya, data peserta dari cabangmu, pengumuman panitia, dan check-in kehadiran bagi peserta Penuh. Buat akun dengan nomor WhatsApp dan PIN, lalu semuanya bisa kamu pantau di sini.</p>
         {!terbuka && admin && <p className="admin__warn">Mode uji coba admin: halaman ini belum dibuka untuk umum (PULANG_AKTIF belum diset).</p>}
         {!pulangSiap() ? (
           <p className="admin__warn">Penyimpanan belum aktif.</p>
