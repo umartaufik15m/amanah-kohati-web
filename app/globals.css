@@ -706,3 +706,5 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .pl-umum p { font-size: 15px; line-height: 1.6; }
 .plad-info { display: grid; gap: 8px; margin-top: 10px; }
 .plad-info input[type="text"], .plad-info input:not([type]), .plad-info textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; width: 100%; }
+.plad-catatan { margin-top: 6px; padding: 6px 8px; background: #fff4d6; border-radius: 8px; font-size: 12px; line-height: 1.4; max-width: 260px; white-space: pre-wrap; word-break: break-word; }
+.plad-catatan small { display: block; font-weight: 700; color: #7a5b00; }

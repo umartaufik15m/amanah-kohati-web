@@ -51,7 +51,7 @@ export default function AdminPulang() {
   const [buka, setBuka] = useState(true);
   const [terbuka, setTerbuka] = useState(false);
   const [log, setLog] = useState<string[]>([]);
-  const [f, setF] = useState({ q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", penginapan: "" });
+  const [f, setF] = useState({ q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", penginapan: "", catatan: "" });
   const [pilih, setPilih] = useState<Set<string>>(new Set());
   const [ubah, setUbah] = useState({ status: "", maskapai: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" });
   const [pesan, setPesan] = useState("");
@@ -86,6 +86,7 @@ export default function AdminPulang() {
       if (f.peserta && r.status !== f.peserta) return false;
       if (f.badko && r.badko !== f.badko) return false;
       if (f.penginapan && (f.penginapan === PENGINAPAN_LAIN ? !r.penginapan.startsWith(PENGINAPAN_LAIN) : r.penginapan !== f.penginapan)) return false;
+      if (f.catatan && !t?.catatan) return false;
       if (f.status === "__belum") return !t;
       if (f.status && t?.status !== f.status) return false;
       if (f.dari && t?.dari !== f.dari) return false;
@@ -313,7 +314,10 @@ export default function AdminPulang() {
               ))}
               <option value={PENGINAPAN_LAIN}>Lainnya</option>
             </select>
-            <button onClick={() => setF({ q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", penginapan: "" })}>Reset filter</button>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14 }}>
+              <input type="checkbox" checked={!!f.catatan} onChange={(e) => setF((v) => ({ ...v, catatan: e.target.checked ? "1" : "" }))} /> Ada catatan
+            </label>
+            <button onClick={() => setF({ q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", penginapan: "", catatan: "" })}>Reset filter</button>
           </div>
 
           {rekap.length > 0 && (
@@ -416,7 +420,12 @@ export default function AdminPulang() {
                           {dariSingkat(r.tiket.dari)} → {r.tiket.tujuan || "-"}
                           <br />
                           {tglPendek(r.tiket.tanggal)}
-                          {r.tiket.catatan && <em title={r.tiket.catatan}> · ada catatan</em>}
+                          {r.tiket.catatan && (
+                            <div className="plad-catatan">
+                              <small>Catatan peserta</small>
+                              {r.tiket.catatan}
+                            </div>
+                          )}
                         </>
                       ) : (
                         <span className="admin__muted">belum isi</span>
