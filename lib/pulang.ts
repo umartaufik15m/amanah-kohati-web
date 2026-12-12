@@ -256,7 +256,7 @@ export async function ubahAkun(wa: string, isi: { nama?: string; waBaru?: string
   const [ok] = await redis([["HSETNX", K_AKUN, waBaru, JSON.stringify(a)]]);
   if (ok !== 1) return "Nomor itu sudah dipakai akun lain.";
   const [tiket] = await redis([["HGET", K_TIKET, wa]]);
-  const cmds: (string | number)[][] = [["HDEL", K_AKUN, wa], ["DEL", `ak:pl:gagal:${wa}`]];
+  const cmds: (string | number)[][] = [["HDEL", K_AKUN, wa], ["DEL", `ak:pl:gagal:${wa}`], ["DEL", `ak:pl:gagal:${waBaru}`]];
   if (tiket) cmds.unshift(["HSET", K_TIKET, waBaru, String(tiket)], ["HDEL", K_TIKET, wa]);
   await redis(cmds);
   return null;
