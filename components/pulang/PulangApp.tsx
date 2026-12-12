@@ -112,6 +112,7 @@ function Gerbang({ selesai }: { selesai: () => void }) {
                 </select>
               </label>
             </div>
+            <p className="pl-note">Setiap cabang hanya bisa mendaftarkan satu Penuh dan satu Peninjau. Kalau kuotanya sudah terisi, silakan koordinasi dengan cabangmu.</p>
             {f.penginapan === PENGINAPAN_LAIN && (
               <label>
                 Nama penginapan

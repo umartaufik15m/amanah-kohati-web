@@ -19,6 +19,52 @@ const K_BUKA = "ak:pl:buka";
 const K_INFO = "ak:pl:info";
 const K_CFG_CI = "ak:pl:ci:cfg";
 const K_CI = "ak:pl:ci";
+const K_SLOT = "ak:pl:slot";
+
+// ---------- kuota per cabang: satu Penuh dan satu Peninjau ----------
+const STATUS_KUOTA = ["Penuh", "Peninjau"];
+type IdSlot = { status: string; cabang: string; wa: string };
+const kunciSlot = (x: { status: string; cabang: string }) => (STATUS_KUOTA.includes(x.status) ? `${x.status}|${x.cabang}` : null);
+const pesanSlot = (status: string, cabang: string) =>
+  `Kuota ${status} untuk ${cabang} sudah terisi. Satu cabang hanya satu ${status}. Silakan koordinasi dengan cabangmu. Kalau ada kekeliruan, hubungi Umar.`;
+
+/** Isi ulang tabel kuota dari data akun (untuk akun yang dibuat sebelum aturan ini). */
+export async function sinkronSlot() {
+  const [h] = await redis([["HGETALL", K_AKUN]]);
+  const arr = (h as string[]) ?? [];
+  const cmds: (string | number)[][] = [];
+  for (let i = 0; i < arr.length; i += 2) {
+    const a = JSON.parse(arr[i + 1]) as Akun;
+    const k = kunciSlot(a);
+    if (k) cmds.push(["HSETNX", K_SLOT, k, a.wa]);
+  }
+  if (cmds.length) await redis(cmds);
+}
+async function slotKosong() {
+  const [n] = await redis([["HLEN", K_SLOT]]);
+  return Number(n) === 0;
+}
+/** Pindahkan kuota dari identitas lama ke baru. Mengembalikan pesan galat jika kuota baru sudah terisi orang lain. */
+async function pindahSlot(lama: IdSlot | null, baru: IdSlot): Promise<string | null> {
+  const kb = kunciSlot(baru);
+  const kl = lama ? kunciSlot(lama) : null;
+  if (kb && kb === kl) {
+    if (lama!.wa !== baru.wa) await redis([["HSET", K_SLOT, kb, baru.wa]]);
+    return null;
+  }
+  if (kb) {
+    const [ok] = await redis([["HSETNX", K_SLOT, kb, baru.wa]]);
+    if (ok !== 1) {
+      const [pemegang] = await redis([["HGET", K_SLOT, kb]]);
+      if (String(pemegang) !== baru.wa) return pesanSlot(baru.status, baru.cabang);
+    }
+  }
+  if (kl) {
+    const [pemegang] = await redis([["HGET", K_SLOT, kl]]);
+    if (String(pemegang) === lama!.wa) await redis([["HDEL", K_SLOT, kl]]);
+  }
+  return null;
+}
 
 // ---------- check-in kehadiran pleno (hanya waktu, tanpa koordinat) ----------
 export type CfgCheckin = { aktif: boolean; judul: string; lat: number; lng: number; radius: number; buka: string; tutup: string };
@@ -253,8 +299,17 @@ export function validasiAkun(b: Record<string, unknown>) {
 
 export async function daftarAkun(d: { wa: string; nama: string; cabang: string; badko: string; status: string; penginapan: string; kamar: string; pin: string }) {
   const akun: Akun = { ...d, pin: hashPin(d.pin), dibuat: new Date().toISOString() };
+  const [ada] = await redis([["HEXISTS", K_AKUN, d.wa]]);
+  if (Number(ada) === 1) return { ok: false as const, galat: "Nomor WA ini sudah terdaftar. Silakan masuk dengan PIN.", kode: 409 };
+  if (await slotKosong()) await sinkronSlot();
+  const g = await pindahSlot(null, { status: d.status, cabang: d.cabang, wa: d.wa });
+  if (g) return { ok: false as const, galat: g, kode: 409 };
   const [ok] = await redis([["HSETNX", K_AKUN, d.wa, JSON.stringify(akun)]]);
-  return ok === 1;
+  if (ok !== 1) {
+    await pindahSlot({ status: d.status, cabang: d.cabang, wa: d.wa }, { status: "-", cabang: "-", wa: d.wa });
+    return { ok: false as const, galat: "Nomor WA ini sudah terdaftar. Silakan masuk dengan PIN.", kode: 409 };
+  }
+  return { ok: true as const };
 }
 
 export async function masuk(waMentah: string, pin: string): Promise<{ ok: true; wa: string } | { ok: false; galat: string }> {
@@ -300,6 +355,7 @@ export async function ubahAkun(wa: string, isi: { nama?: string; cabang?: string
   const [raw] = await redis([["HGET", K_AKUN, wa]]);
   if (!raw) return "Akun tidak ditemukan.";
   const a = JSON.parse(String(raw)) as Akun;
+  const lama: IdSlot = { status: a.status, cabang: a.cabang, wa: a.wa };
   if (isi.penginapan !== undefined) {
     if (isi.penginapan === PENGINAPAN_LAIN) {
       const lain = bersih(isi.penginapanLain, 60);
@@ -331,6 +387,9 @@ export async function ubahAkun(wa: string, isi: { nama?: string; cabang?: string
   }
   const waBaru = isi.waBaru ? normalWa(isi.waBaru) : wa;
   if (isi.waBaru && !waBaru) return "Nomor WhatsApp tidak valid.";
+  if (await slotKosong()) await sinkronSlot();
+  const gSlot = await pindahSlot(lama, { status: a.status, cabang: a.cabang, wa: waBaru });
+  if (gSlot) return gSlot;
   if (waBaru === wa) {
     await redis([["HSET", K_AKUN, wa, JSON.stringify(a)]]);
     return null;
@@ -338,7 +397,10 @@ export async function ubahAkun(wa: string, isi: { nama?: string; cabang?: string
   // ganti nomor WA: pindahkan akun dan tiket ke kunci baru
   a.wa = waBaru;
   const [ok] = await redis([["HSETNX", K_AKUN, waBaru, JSON.stringify(a)]]);
-  if (ok !== 1) return "Nomor itu sudah dipakai akun lain.";
+  if (ok !== 1) {
+    await pindahSlot({ status: a.status, cabang: a.cabang, wa: waBaru }, lama);
+    return "Nomor itu sudah dipakai akun lain.";
+  }
   const [tiket] = await redis([["HGET", K_TIKET, wa]]);
   const cmds: (string | number)[][] = [["HDEL", K_AKUN, wa], ["DEL", `ak:pl:gagal:${wa}`], ["DEL", `ak:pl:gagal:${waBaru}`]];
   if (tiket) cmds.unshift(["HSET", K_TIKET, waBaru, String(tiket)], ["HDEL", K_TIKET, wa]);
@@ -440,6 +502,11 @@ export async function ubahMassal(was: string[], ubah: { status?: string; alasan?
 }
 
 export async function hapusPeserta(wa: string) {
+  const [raw] = await redis([["HGET", K_AKUN, wa]]);
+  if (raw) {
+    const a = JSON.parse(String(raw)) as Akun;
+    await pindahSlot({ status: a.status, cabang: a.cabang, wa }, { status: "-", cabang: "-", wa });
+  }
   await redis([["HDEL", K_AKUN, wa], ["HDEL", K_TIKET, wa]]);
 }
 

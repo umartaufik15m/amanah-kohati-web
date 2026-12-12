@@ -10,8 +10,8 @@ export async function POST(req: Request) {
   if (b.website) return json({ ok: true });
   const v = validasiAkun(b);
   if (!v.data) return json({ error: v.galat }, 400);
-  const ok = await daftarAkun(v.data);
-  if (!ok) return json({ error: "Nomor WA ini sudah terdaftar. Silakan masuk dengan PIN." }, 409);
+  const hasil = await daftarAkun(v.data);
+  if (!hasil.ok) return json({ error: hasil.galat }, hasil.kode);
   const res = json({ ok: true });
   res.cookies.set(COOKIE_PULANG, buatSesi(v.data.wa), opsiCookie);
   return res;
