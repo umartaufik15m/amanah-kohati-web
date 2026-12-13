@@ -162,6 +162,23 @@ export default function AdminPulang() {
     unduh(`rekap-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   }
 
+  function eksporCheckin() {
+    const jam = (v: string) => new Date(v.split("|")[0]).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+    const urut = [...penuh].sort((a, b) => a.badko.localeCompare(b.badko) || a.cabang.localeCompare(b.cabang));
+    const n = urut.filter((r) => hadir[r.wa]).length;
+    const rows: (string | number)[][] = [
+      ["Laporan Check-in Pleno 4, peserta Penuh"],
+      [`Diunduh ${jam(new Date().toISOString())} WIB`, `Hadir ${n} dari ${urut.length}`],
+      [],
+      ["No", "Nama", "No WA", "Cabang", "Badko", "Penginapan", "Kamar", "Kehadiran", "Jam check-in (WIB)", "Cara"],
+    ];
+    urut.forEach((r, i) => {
+      const h = hadir[r.wa];
+      rows.push([i + 1, r.nama, teks(waTampil(r.wa)), r.cabang, r.badko, r.penginapan, r.kamar, h ? "Hadir" : "Belum", h ? jam(h) : "", h ? (h.includes("|manual") ? "Manual admin" : "GPS") : ""]);
+    });
+    unduh(`laporan-checkin-pleno4-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  }
+
   async function resetPin(r: Baris) {
     const pin = prompt(`PIN baru (6 angka) untuk ${r.nama}:`);
     if (!pin) return;
@@ -336,6 +353,7 @@ export default function AdminPulang() {
                 <button className="btn btn--small" onClick={simpanCi}>
                   Simpan pengaturan
                 </button>
+                <button onClick={eksporCheckin}>Unduh laporan check-in (CSV)</button>
                 <button onClick={hapusCi}>Hapus semua data check-in</button>
               </div>
               <small className="admin__muted">Koordinat peserta tidak disimpan, hanya jam check-in. Yang gagal karena GPS bisa ditandai hadir manual.</small>
