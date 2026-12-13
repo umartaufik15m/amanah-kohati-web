@@ -37,7 +37,7 @@ async function kirim(url: string, body?: unknown) {
 function TombolUmar({ teks = "Hubungi Umar", pesan = "Halo Kak Umar, saya peserta Munas KOHATI ingin bertanya soal tiket kepulangan." }) {
   return (
     <a className="btn btn--ghost-pink btn--small" href={waUmar(pesan)} target="_blank" rel="noopener noreferrer">
-      {teks} · {KONTAK_UMAR.tampil}
+      {teks}
     </a>
   );
 }
