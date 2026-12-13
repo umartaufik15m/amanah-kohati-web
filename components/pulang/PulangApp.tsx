@@ -335,7 +335,10 @@ function Pengumuman({ info }: { info: { judul: string; teks: string } }) {
     t.split(/(\*\*[^*]+\*\*)/).map((x, i) => (x.startsWith("**") && x.endsWith("**") ? <b key={i}>{x.slice(2, -2)}</b> : x));
   return (
     <aside className="pl-info pl-umum" role="note">
-      <b className="pl-umum__judul">{info.judul}</b>
+      <b className="pl-umum__judul">
+        <Ikon d="M3 10v4h3l6 4V6L6 10zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12" />
+        {info.judul}
+      </b>
       {info.teks.split(/\n{2,}/).map((p, i) => (
         <p key={i}>{baris(p)}</p>
       ))}
@@ -608,14 +611,18 @@ const inisial = (n: string) =>
     .map((x) => x[0]?.toUpperCase())
     .join("");
 
+function Ikon({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
 function Avatar({ nama }: { nama: string }) {
   return (
     <span className="pl-avatar" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="8" r="4" />
-        <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
-      </svg>
-      <small>{inisial(nama)}</small>
+      {inisial(nama) || "?"}
     </span>
   );
 }
@@ -663,32 +670,41 @@ export default function PulangApp() {
 
   return (
     <div className="pl-grid">
-      <div className="pl-card pl-akun">
-        <Avatar nama={akun.nama} />
-        <div className="pl-akun__info">
-          <small>Akunmu</small>
-          <b>{akun.nama}</b>
-          <p>
-            {akun.cabang} · {akun.status}
-            <br />
-            {akun.penginapan}, kamar {akun.kamar}
-          </p>
+      <div className="pl-hero">
+        <div className="pl-hero__top">
+          <Avatar nama={akun.nama} />
+          <div className="pl-hero__info">
+            <b>{akun.nama}</b>
+            <span>{akun.cabang}</span>
+          </div>
+          <span className="pl-chip">{akun.status}</span>
         </div>
-        <div className="pl-akun__aksi">
-          <button className="btn btn--ghost-pink btn--small" onClick={() => setPanel("profil")}>
-            Ubah profil
-          </button>
-          <button className="btn btn--ghost-pink btn--small" onClick={() => setPanel("pin")}>
-            Ubah PIN
-          </button>
-          <button className="btn btn--ghost-pink btn--small" onClick={() => setPanel("cabang")}>
-            Cek data teman satu cabang
-          </button>
-          <button className="btn btn--ghost-pink btn--small" onClick={keluar}>
-            Keluar
-          </button>
+        <div className="pl-hero__row">
+          <Ikon d="M3 21V9l9-6 9 6v12M9 21v-7h6v7" />
+          <span>
+            {akun.penginapan}
+            {akun.kamar && <> · Kamar {akun.kamar}</>}
+          </span>
         </div>
       </div>
+      <nav className="pl-aksi" aria-label="Menu akun">
+        <button onClick={() => setPanel(panel === "profil" ? null : "profil")} className={panel === "profil" ? "is-on" : ""}>
+          <Ikon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
+          Profil
+        </button>
+        <button onClick={() => setPanel(panel === "pin" ? null : "pin")} className={panel === "pin" ? "is-on" : ""}>
+          <Ikon d="M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2" />
+          PIN
+        </button>
+        <button onClick={() => setPanel(panel === "cabang" ? null : "cabang")} className={panel === "cabang" ? "is-on" : ""}>
+          <Ikon d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-3.6 3.1-6 7-6s7 2.4 7 6M16 4.5a3.5 3.5 0 0 1 0 6.5M22 20c0-2.8-1.7-4.8-4.2-5.6" />
+          Cabang
+        </button>
+        <button onClick={keluar}>
+          <Ikon d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />
+          Keluar
+        </button>
+      </nav>
       {ok && <p className="pl-info">{ok}</p>}
       {panel === "profil" && (
         <FormProfil
@@ -712,8 +728,20 @@ export default function PulangApp() {
         />
       )}
 
-      {info && <Pengumuman info={info} />}
-      {ci && <CheckIn d={ci} selesai={(w) => setCi({ ...ci, waktu: w })} />}
+      {info && (
+        <>
+          <h2 className="pl-sec">Pengumuman</h2>
+          <Pengumuman info={info} />
+        </>
+      )}
+      {ci && (
+        <>
+          <h2 className="pl-sec">Kehadiran</h2>
+          <CheckIn d={ci} selesai={(w) => setCi({ ...ci, waktu: w })} />
+        </>
+      )}
+
+      <h2 className="pl-sec">Tiket Kepulangan</h2>
 
       {tiket && !edit && <Status t={tiket} />}
       {tiket && !edit && tiket.bisaUbah && (
@@ -723,7 +751,7 @@ export default function PulangApp() {
       )}
       {!tiket && !edit && (
         <div className="pl-card pl-cta">
-          <h2 className="pl-h2">Tiket Kepulangan</h2>
+          <span className="pl-cta__ic" aria-hidden="true"><Ikon d="M2 16l20-7-6 12-3-5-5-1zM13 16l9-7" /></span>
           <p className="pl-muted">Kamu belum mengajukan tiket kepulangan. Ajukan kalau kamu membutuhkannya. Data NIK baru diminta di langkah berikutnya.</p>
           <button className="btn" onClick={() => setEdit(true)}>
             Ajukan tiket kepulangan
@@ -743,7 +771,11 @@ export default function PulangApp() {
       )}
 
       <div className="pl-bantuan">
-        <span>Ada kendala atau perubahan rencana?</span>
+        <span>
+          <b>Butuh bantuan?</b>
+          <br />
+          Kendala akun, tiket, atau perubahan rencana.
+        </span>
         <TombolUmar pesan={`Halo Kak Umar, saya ${akun.nama} (${akun.cabang}) ingin bertanya soal tiket kepulangan.`} />
       </div>
     </div>

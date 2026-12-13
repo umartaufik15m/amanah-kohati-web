@@ -15,12 +15,17 @@ export default async function PulangPage() {
   return (
     <main className="pl">
       <header className="pl-head">
-        <span className="pl-brand">Munas KOHATI XXVI · Bandar Lampung</span>
+        <div className="pl-head__in">
+          <span className="pl-head__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></svg>
+          </span>
+          <div>
+            <h1 className="pl-head__t">Dashboard Peserta</h1>
+            <span className="pl-brand">Munas KOHATI XXVI · Bandar Lampung</span>
+          </div>
+        </div>
       </header>
-      <section className="container container--article pl-body">
-        <p className="kicker kicker--pink">Bandar Lampung</p>
-        <h1 className="pl-h1">Dashboard Peserta MUNAS KOHATI XXVI</h1>
-        <p className="pl-lead">Satu akun untuk memantau semua kebutuhanmu selama Munas: profil dan penginapan, pengajuan tiket kepulangan beserta status dan jadwalnya, data peserta dari cabangmu, pengumuman panitia, dan check-in kehadiran bagi peserta Penuh. Buat akun dengan nomor WhatsApp dan PIN, lalu semuanya bisa kamu pantau di sini.</p>
+      <section className="pl-body">
         {!terbuka && admin && <p className="admin__warn">Mode uji coba admin: halaman ini belum dibuka untuk umum (PULANG_AKTIF belum diset).</p>}
         {!pulangSiap() ? (
           <p className="admin__warn">Penyimpanan belum aktif.</p>
