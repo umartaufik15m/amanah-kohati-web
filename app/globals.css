@@ -818,3 +818,14 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .pl-ci__ok b { font-family: var(--display); font-size: 18px; color: var(--green-deep); }
 .pl-ci__ok span { font-size: 14px; color: var(--mute); }
 .pl-ci__cek svg, .pl-ci__cek path { stroke: #fff !important; }
+
+/* ---- admin: filter tiket ---- */
+.plad-filter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 6px 0 8px; }
+.plad-filter label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
+.plad-filter select, .plad-filter input { font: inherit; font-size: 14px; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--ink); padding: 10px 12px; border: 1px solid rgba(29,43,34,.15); border-radius: 10px; background: #fff; width: 100%; min-width: 0; }
+.plad-lain { margin-bottom: 8px; }
+.plad-lain summary { cursor: pointer; font-size: 14px; color: var(--mute); padding: 4px 0; }
+.plad-aktif { font-size: 13px; color: var(--mute); margin: 0 0 8px; }
+.plad-aktif button { font: inherit; color: var(--ungu); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; }
+@media (max-width: 900px) { .plad-filter { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .plad-filter { grid-template-columns: 1fr; } }

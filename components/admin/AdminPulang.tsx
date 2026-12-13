@@ -23,7 +23,6 @@ type Baris = { wa: string; nama: string; badko: string; cabang: string; status: 
 const dariSingkat = (id: string) => ({ pesawat: "Radin Inten", kapal: "Bakauheni", bus: "Rajabasa", lainnya: "Lainnya" })[id] ?? id;
 const tglPendek = (d: string) => (d ? new Date(d + "T00:00:00+07:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : "-");
 const waTampil = (w: string) => "0" + w.slice(2);
-const tujuanPendek = (t: string) => t.split(",")[0];
 
 async function post(body: unknown) {
   const r = await fetch("/api/admin/pulang", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -31,6 +30,8 @@ async function post(body: unknown) {
   if (!r.ok) throw new Error(j.error || "Gagal.");
   return j;
 }
+
+const F_KOSONG = { q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", cabang: "", penginapan: "", catatan: "" };
 
 function unduh(nama: string, rows: (string | number)[][]) {
   const esc = (s: string | number) => `"${String(s ?? "").replace(/"/g, '""')}"`;
@@ -51,7 +52,7 @@ export default function AdminPulang() {
   const [buka, setBuka] = useState(true);
   const [terbuka, setTerbuka] = useState(false);
   const [log, setLog] = useState<string[]>([]);
-  const [f, setF] = useState({ q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", penginapan: "", catatan: "" });
+  const [f, setF] = useState(F_KOSONG);
   const [pilih, setPilih] = useState<Set<string>>(new Set());
   const [ubah, setUbah] = useState({ status: "", maskapai: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" });
   const [pesan, setPesan] = useState("");
@@ -90,9 +91,10 @@ export default function AdminPulang() {
     const q = f.q.toLowerCase();
     return data.filter((r) => {
       const t = r.tiket;
-      if (q && !`${r.nama} ${r.wa} ${r.cabang} ${t?.namaKtp ?? ""}`.toLowerCase().includes(q)) return false;
+      if (q && !`${r.nama} ${r.wa} ${r.cabang} ${t?.namaKtp ?? ""} ${t?.tujuan ?? ""}`.toLowerCase().includes(q)) return false;
       if (f.peserta && r.status !== f.peserta) return false;
       if (f.badko && r.badko !== f.badko) return false;
+      if (f.cabang && r.cabang !== f.cabang) return false;
       if (f.penginapan && (f.penginapan === PENGINAPAN_LAIN ? !r.penginapan.startsWith(PENGINAPAN_LAIN) : r.penginapan !== f.penginapan)) return false;
       if (f.catatan && !t?.catatan) return false;
       if (f.status === "__belum") return !t;
@@ -104,18 +106,21 @@ export default function AdminPulang() {
     });
   }, [data, f]);
 
-  const rekap = useMemo(() => {
-    const m = new Map<string, { dari: string; tujuan: string; tanggal: string; n: number }>();
-    for (const r of tampil) {
-      const t = r.tiket;
-      if (!t) continue;
-      const k = `${t.dari}|${t.tujuan}|${t.tanggal}`;
-      const v = m.get(k) ?? { dari: t.dari, tujuan: t.tujuan, tanggal: t.tanggal, n: 0 };
-      v.n++;
-      m.set(k, v);
-    }
-    return [...m.values()].sort((a, b) => b.n - a.n);
-  }, [tampil]);
+  const opsi = useMemo(() => {
+    const hitung = (ambil: (r: Baris) => string | undefined, sumber: Baris[]) => {
+      const m = new Map<string, number>();
+      for (const r of sumber) {
+        const k = ambil(r);
+        if (k) m.set(k, (m.get(k) ?? 0) + 1);
+      }
+      return [...m.entries()];
+    };
+    return {
+      tanggal: hitung((r) => r.tiket?.tanggal, data).sort((a, b) => a[0].localeCompare(b[0])),
+      badko: hitung((r) => r.badko, data).sort((a, b) => a[0].localeCompare(b[0])),
+      cabang: hitung((r) => r.cabang, f.badko ? data.filter((r) => r.badko === f.badko) : data).sort((a, b) => a[0].localeCompare(b[0])),
+    };
+  }, [data, f.badko]);
 
   const angka = useMemo(() => {
     const c: Record<string, number> = { akun: data.length, tiket: 0 };
@@ -409,61 +414,86 @@ export default function AdminPulang() {
             </div>
           </details>
 
-          <div className="plad-tools">
-            <input placeholder="Cari nama / WA / cabang" value={f.q} onChange={set("q")} />
-            <select value={f.status} onChange={set("status")}>
-              <option value="">Semua status tiket</option>
-              <option value="__belum">Belum isi tiket</option>
-              {STATUS_TIKET.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-            <select value={f.dari} onChange={set("dari")}>
-              <option value="">Semua titik berangkat</option>
-              {TITIK_BERANGKAT.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {dariSingkat(t.id)}
-                </option>
-              ))}
-            </select>
-            <input placeholder="Tujuan (mis. UPG / Makassar)" value={f.tujuan} onChange={set("tujuan")} />
-            <input type="date" value={f.tanggal} onChange={set("tanggal")} />
-            <select value={f.peserta} onChange={set("peserta")}>
-              <option value="">Semua status peserta</option>
-              {STATUS_PESERTA.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-            <select value={f.badko} onChange={set("badko")}>
-              <option value="">Semua badko</option>
-              {BADKO_CABANG.map((b) => (
-                <option key={b.badko}>{b.badko}</option>
-              ))}
-            </select>
-            <select value={f.penginapan} onChange={set("penginapan")}>
-              <option value="">Semua penginapan</option>
-              {PENGINAPAN.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-              <option value={PENGINAPAN_LAIN}>Lainnya</option>
-            </select>
-            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14 }}>
-              <input type="checkbox" checked={!!f.catatan} onChange={(e) => setF((v) => ({ ...v, catatan: e.target.checked ? "1" : "" }))} /> Ada catatan
-            </label>
-            <button onClick={() => setF({ q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", penginapan: "", catatan: "" })}>Reset filter</button>
-          </div>
-
-          {rekap.length > 0 && (
-            <>
-              <small className="admin__muted">Rekap rute (klik untuk memfilter):</small>
-              <div className="plad-rekap">
-                {rekap.slice(0, 30).map((g) => (
-                  <button key={`${g.dari}${g.tujuan}${g.tanggal}`} onClick={() => setF((v) => ({ ...v, dari: g.dari, tujuan: g.tujuan, tanggal: g.tanggal }))}>
-                    {dariSingkat(g.dari)} → {tujuanPendek(g.tujuan) || "?"} · {tglPendek(g.tanggal)} · <b>{g.n} org</b>
-                  </button>
+          <div className="plad-filter">
+            <label>
+              Tanggal pulang
+              <select value={f.tanggal} onChange={set("tanggal")}>
+                <option value="">Semua tanggal</option>
+                {opsi.tanggal.map(([k, n]) => (
+                  <option key={k} value={k}>
+                    {tglPendek(k)} ({n})
+                  </option>
                 ))}
-              </div>
-            </>
+              </select>
+            </label>
+            <label>
+              Badko
+              <select value={f.badko} onChange={(e) => setF((v) => ({ ...v, badko: e.target.value, cabang: "" }))}>
+                <option value="">Semua badko</option>
+                {opsi.badko.map(([k, n]) => (
+                  <option key={k} value={k}>
+                    {k.replace(/^Kohati Badko /, "")} ({n})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Cabang
+              <select value={f.cabang} onChange={set("cabang")}>
+                <option value="">Semua cabang</option>
+                {opsi.cabang.map(([k, n]) => (
+                  <option key={k} value={k}>
+                    {k.replace(/^Kohati (HMI )?Cabang /, "")} ({n})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Cari
+              <input placeholder="Nama / WA / tujuan" value={f.q} onChange={set("q")} />
+            </label>
+          </div>
+          <details className="plad-lain">
+            <summary>Filter lainnya</summary>
+            <div className="plad-tools">
+              <select value={f.status} onChange={set("status")}>
+                <option value="">Semua status tiket</option>
+                <option value="__belum">Belum isi tiket</option>
+                {STATUS_TIKET.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+              <select value={f.dari} onChange={set("dari")}>
+                <option value="">Semua titik berangkat</option>
+                {TITIK_BERANGKAT.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {dariSingkat(t.id)}
+                  </option>
+                ))}
+              </select>
+              <input placeholder="Tujuan (mis. CGK / Makassar)" value={f.tujuan} onChange={set("tujuan")} />
+              <select value={f.peserta} onChange={set("peserta")}>
+                <option value="">Semua status peserta</option>
+                {STATUS_PESERTA.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+              <select value={f.penginapan} onChange={set("penginapan")}>
+                <option value="">Semua penginapan</option>
+                {PENGINAPAN.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+                <option value={PENGINAPAN_LAIN}>Lainnya</option>
+              </select>
+              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14 }}>
+                <input type="checkbox" checked={!!f.catatan} onChange={(e) => setF((v) => ({ ...v, catatan: e.target.checked ? "1" : "" }))} /> Ada catatan
+              </label>
+            </div>
+          </details>
+          {Object.values(f).some(Boolean) && (
+            <p className="plad-aktif">
+              Filter aktif · <button onClick={() => setF(F_KOSONG)}>Reset semua filter</button>
+            </p>
           )}
 
           <div className="plad-tools">
