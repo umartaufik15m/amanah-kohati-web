@@ -524,29 +524,65 @@ function CheckIn({ d, selesai }: { d: DataCi; selesai: (waktu: string) => void }
     );
   }
 
+  const keadaan = d.waktu ? "hadir" : d.status;
+  const label = { hadir: "Hadir", buka: "Dibuka", belum: "Belum dibuka", tutup: "Ditutup" }[keadaan];
+  const jendela = d.buka || d.tutup ? `${d.buka ? jamWib(d.buka) : "…"} – ${d.tutup ? jamWib(d.tutup) : "…"} WIB` : "Sesuai arahan panitia";
+
   return (
-    <div className="pl-card">
-      <h2 className="pl-h2">{d.judul}</h2>
-      {d.waktu ? (
-        <p className="pl-info">✓ Check-in tercatat pukul {jamWib(d.waktu)} WIB. Terima kasih.</p>
-      ) : d.status === "belum" ? (
-        <p className="pl-muted">Check-in belum dibuka{d.buka ? `, dibuka pukul ${jamWib(d.buka)} WIB` : ""}.</p>
-      ) : d.status === "tutup" ? (
-        <p className="pl-muted">Check-in sudah ditutup. Kalau kamu sudah di lokasi, hubungi Umar untuk dicatat manual.</p>
+    <div className={`pl-card pl-ci pl-ci--${keadaan}`}>
+      <div className="pl-ci__head">
+        <span className="pl-ci__ic" aria-hidden="true">
+          <Ikon d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+        </span>
+        <div className="pl-ci__t">
+          <b>{d.judul}</b>
+          <small>Khusus peserta Penuh</small>
+        </div>
+        <span className="pl-ci__badge">{label}</span>
+      </div>
+
+      {keadaan === "hadir" ? (
+        <div className="pl-ci__ok">
+          <span className="pl-ci__cek" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          </span>
+          <b>Kehadiranmu tercatat</b>
+          <span>Pukul {jamWib(d.waktu!)} WIB · Terima kasih</span>
+        </div>
       ) : (
         <>
-          <p className="pl-muted">Tekan tombol di bawah saat kamu sudah berada di lokasi forum.</p>
-          <label className="pl-cek">
-            <input type="checkbox" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} />
-            <span>
-              Saya mengizinkan lokasi HP dicek satu kali untuk memastikan saya berada di area forum (radius ±{d.radius} m). Koordinat tidak disimpan, hanya status hadir dan jam check-in.
-            </span>
-          </label>
-          {galat && <p className="aspirasi__err">{galat}</p>}
-          <button className="btn" disabled={!setuju || busy} onClick={cek}>
-            {busy ? "Membaca lokasi…" : "Saya sudah di forum"}
-          </button>
-          <TombolUmar teks="GPS bermasalah?" pesan="Halo Kak Umar, saya peserta Penuh sudah di lokasi forum tapi check-in GPS bermasalah." />
+          <div className="pl-ci__meta">
+            <div>
+              <small>Waktu</small>
+              <b>{jendela}</b>
+            </div>
+            <div>
+              <small>Area</small>
+              <b>±{d.radius} m dari forum</b>
+            </div>
+          </div>
+          {keadaan === "belum" && <p className="pl-ci__msg">Tombol check-in aktif saat waktunya dibuka. Muat ulang halaman ini nanti.</p>}
+          {keadaan === "tutup" && (
+            <>
+              <p className="pl-ci__msg">Check-in sudah ditutup. Kalau kamu sudah di lokasi, minta dicatat manual.</p>
+              <TombolUmar teks="Hubungi Umar" pesan="Halo Kak Umar, saya peserta Penuh sudah di lokasi forum tapi check-in sudah ditutup." />
+            </>
+          )}
+          {keadaan === "buka" && (
+            <>
+              <label className="pl-ci__izin">
+                <input type="checkbox" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} />
+                <span>Izinkan lokasi HP dicek sekali. Koordinat tidak disimpan, hanya jam hadir.</span>
+              </label>
+              {galat && <p className="aspirasi__err">{galat}</p>}
+              <button className="btn pl-ci__btn" disabled={!setuju || busy} onClick={cek}>
+                {busy ? "Membaca lokasi…" : "Check-in sekarang"}
+              </button>
+              <div className="pl-ci__alt">
+                <TombolUmar teks="GPS bermasalah?" pesan="Halo Kak Umar, saya peserta Penuh sudah di lokasi forum tapi check-in GPS bermasalah." />
+              </div>
+            </>
+          )}
         </>
       )}
     </div>
