@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Amanah KOHATI",
+  title: "Sedang perbaikan server",
   robots: { index: false, follow: false },
 };
 
@@ -9,10 +9,8 @@ export default function Tutup() {
   return (
     <main className="tutup">
       <div className="tutup__kartu">
-        <img src="/images/logo-header.png" alt="Amanah KOHATI" width={200} height={92} />
-        <h1>Sedang istirahat sejenak</h1>
-        <p>Website Amanah KOHATI ditutup sementara. Terima kasih untuk setiap dukungan dan langkah bersama.</p>
-        <small>#AmanahKOHATIUntukPerempuanIndonesia</small>
+        <h1>Sedang perbaikan server</h1>
+        <p>Website sedang dalam perbaikan dan untuk sementara tidak bisa diakses. Silakan coba lagi nanti.</p>
       </div>
     </main>
   );
