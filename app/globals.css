@@ -829,3 +829,11 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .plad-aktif button { font: inherit; color: var(--ungu); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; }
 @media (max-width: 900px) { .plad-filter { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 480px) { .plad-filter { grid-template-columns: 1fr; } }
+
+/* ---- halaman tutup sementara ---- */
+.tutup { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: linear-gradient(180deg, #fff 0%, #f4f9f1 60%, #fbeef3 100%); }
+.tutup__kartu { max-width: 460px; text-align: center; display: grid; gap: 14px; justify-items: center; }
+.tutup__kartu img { width: 180px; height: auto; }
+.tutup__kartu h1 { font-family: var(--display); font-size: clamp(26px, 6vw, 34px); color: var(--green-deep, #2f7a35); margin: 6px 0 0; }
+.tutup__kartu p { color: var(--mute); font-size: 16px; line-height: 1.6; margin: 0; }
+.tutup__kartu small { color: var(--ungu); font-weight: 600; }
