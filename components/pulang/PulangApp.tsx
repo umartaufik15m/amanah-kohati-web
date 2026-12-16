@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Cari, { type Opsi } from "./Cari";
-import { BADKO_CABANG, BANDARA, GELAR, KONTAK_UMAR, PENGINAPAN, PENGINAPAN_LAIN, STATUS_PESERTA, TITIK_BERANGKAT } from "@/lib/pulang-data";
+import { BADKO_CABANG, BANDARA, GELAR, KONTAK_UMAR, PENGINAPAN, PENGINAPAN_LAIN, STATUS_PESERTA, TITIK_BERANGKAT, labelStatus } from "@/lib/pulang-data";
 
 type Akun = { wa: string; nama: string; badko: string; cabang: string; status: string; penginapan: string; kamar: string };
 type Tiket = {
@@ -296,7 +296,7 @@ function Status({ t }: { t: Tiket }) {
           {ALUR.map((s, i) => (
             <li key={s} className={i < idx ? "is-done" : i === idx ? "is-now" : ""}>
               <span>{i + 1}</span>
-              {s}
+              {labelStatus(s)}
             </li>
           ))}
         </ol>
@@ -583,7 +583,7 @@ function DataCabang({ tutup }: { tutup: () => void }) {
                 </span>
                 <small>
                   {t.tiket
-                    ? `Tiket: ${t.tiket.status} · ${labelDari(t.tiket.dari).split(" (")[0]}${t.tiket.tujuan ? ` → ${t.tiket.tujuan.split(" — ")[0].split(",")[0]}` : ""}${t.tiket.tanggal ? ` · ${t.tiket.tanggal.slice(8)}/${t.tiket.tanggal.slice(5, 7)}` : ""}`
+                    ? `Tiket: ${labelStatus(t.tiket.status)} · ${labelDari(t.tiket.dari).split(" (")[0]}${t.tiket.tujuan ? ` → ${t.tiket.tujuan.split(" — ")[0].split(",")[0]}` : ""}${t.tiket.tanggal ? ` · ${t.tiket.tanggal.slice(8)}/${t.tiket.tanggal.slice(5, 7)}` : ""}`
                     : "Belum mengajukan tiket"}
                 </small>
               </li>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BADKO_CABANG, PENGINAPAN, PENGINAPAN_LAIN, STATUS_PESERTA, STATUS_TIKET, TITIK_BERANGKAT } from "@/lib/pulang-data";
+import { BADKO_CABANG, PENGINAPAN, PENGINAPAN_LAIN, STATUS_PESERTA, STATUS_TIKET, TITIK_BERANGKAT, labelStatus } from "@/lib/pulang-data";
 
 type Tiket = {
   dari: string;
@@ -196,7 +196,7 @@ export default function AdminPulang() {
     const rows: (string | number)[][] = [["No", "Sapaan", "Nama sesuai KTP", "NIK", "No WA", "Moda diajukan", "Tujuan diajukan", "Moda ditetapkan", "Tujuan ditetapkan", "Tanggal diajukan", "Tanggal pulang (ditetapkan)", "Jam (WIB)", "Cabang", "Badko", "Status peserta", "Penginapan", "Kamar", "Status tiket", "Maskapai/armada", "No. perjalanan", "Kode booking", "Keterangan", "Catatan peserta"]];
     (j.data as Baris[]).forEach((r, i) => {
       const t = r.tiket;
-      rows.push([i + 1, t?.gelar ?? "", t?.namaKtp ?? r.nama, teks(t?.nik ?? ""), teks(waTampil(r.wa)), t ? dariSingkat(t.dari) : "", t?.tujuan ?? "", t?.modaTetap ? dariSingkat(t.modaTetap) : "", t?.tujuanTetap ?? "", t?.tanggal ?? "", t?.tanggalTetap ?? "", t?.jam ?? "", r.cabang, r.badko, r.status, r.penginapan, r.kamar, t?.status ?? "Belum isi", t?.maskapai ?? "", t?.nomorPerjalanan ?? "", t?.kodeBooking ?? "", t?.jadwal ?? "", t?.catatan ?? ""]);
+      rows.push([i + 1, t?.gelar ?? "", t?.namaKtp ?? r.nama, teks(t?.nik ?? ""), teks(waTampil(r.wa)), t ? dariSingkat(t.dari) : "", t?.tujuan ?? "", t?.modaTetap ? dariSingkat(t.modaTetap) : "", t?.tujuanTetap ?? "", t?.tanggal ?? "", t?.tanggalTetap ?? "", t?.jam ?? "", r.cabang, r.badko, r.status, r.penginapan, r.kamar, labelStatus(t?.status) || "Belum isi", t?.maskapai ?? "", t?.nomorPerjalanan ?? "", t?.kodeBooking ?? "", t?.jadwal ?? "", t?.catatan ?? ""]);
     });
     unduh(`manifest-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
     muat();
@@ -207,7 +207,7 @@ export default function AdminPulang() {
     const rows: (string | number)[][] = [["No", "Nama", "No WA", "Cabang", "Badko", "Status peserta", "Penginapan", "Kamar", "Moda diajukan", "Tujuan diajukan", "Moda ditetapkan", "Tujuan ditetapkan", "Tanggal diajukan", "Tanggal pulang (ditetapkan)", "Jam (WIB)", "Status tiket", "Maskapai/armada", "No. perjalanan", "Kode booking"]];
     data
       .filter((r) => pilihSet.has(r.wa))
-      .forEach((r, i) => rows.push([i + 1, r.nama, teks(waTampil(r.wa)), r.cabang, r.badko, r.status, r.penginapan, r.kamar, r.tiket ? dariSingkat(r.tiket.dari) : "", r.tiket?.tujuan ?? "", r.tiket?.modaTetap ? dariSingkat(r.tiket.modaTetap) : "", r.tiket?.tujuanTetap ?? "", r.tiket?.tanggal ?? "", r.tiket?.tanggalTetap ?? "", r.tiket?.jam ?? "", r.tiket?.status ?? "Belum isi", r.tiket?.maskapai ?? "", r.tiket?.nomorPerjalanan ?? "", r.tiket?.kodeBooking ?? ""]));
+      .forEach((r, i) => rows.push([i + 1, r.nama, teks(waTampil(r.wa)), r.cabang, r.badko, r.status, r.penginapan, r.kamar, r.tiket ? dariSingkat(r.tiket.dari) : "", r.tiket?.tujuan ?? "", r.tiket?.modaTetap ? dariSingkat(r.tiket.modaTetap) : "", r.tiket?.tujuanTetap ?? "", r.tiket?.tanggal ?? "", r.tiket?.tanggalTetap ?? "", r.tiket?.jam ?? "", labelStatus(r.tiket?.status) || "Belum isi", r.tiket?.maskapai ?? "", r.tiket?.nomorPerjalanan ?? "", r.tiket?.kodeBooking ?? ""]));
     unduh(`rekap-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   }
 
@@ -267,7 +267,7 @@ export default function AdminPulang() {
           t ? tujuanEf(t) || "-" : "-",
           tg(t?.tanggal),
           t?.tanggalTetap ? `${tg(t.tanggalTetap)}${t.jam ? `\n${t.jam.replace(":", ".")} WIB` : ""}` : "",
-          t?.status ?? "Belum isi",
+          labelStatus(t?.status) || "Belum isi",
           [t?.maskapai, t?.nomorPerjalanan, t?.kodeBooking].filter(Boolean).join(" · "),
           `${r.penginapan}${r.kamar ? ` · ${r.kamar}` : ""}`,
         ];
@@ -366,7 +366,7 @@ export default function AdminPulang() {
     ["Terverifikasi", "Terverifikasi"],
     ["Diproses", "Diproses"],
     ["Tiket Terbit", "Tiket terbit"],
-    ["Berangkat", "Berangkat"],
+    ["Berangkat", "Sudah pulang"],
     ["Ditolak", "Ditolak"],
     ["Batal", "Batal"],
   ];
@@ -377,10 +377,10 @@ export default function AdminPulang() {
     { k: "__belum", label: "Belum isi tiket", n: angka.akun - angka.tiket, sub: `${persen(angka.akun - angka.tiket)}% dari peserta`, warna: "abu" },
     { k: "Terdaftar", label: "Menunggu verifikasi", n: angka["Terdaftar"] ?? 0, sub: "perlu dicek admin", warna: "kuning" },
     { k: "__proses", label: "Sedang diproses", n: (angka["Terverifikasi"] ?? 0) + (angka["Diproses"] ?? 0), sub: `${angka["Terverifikasi"] ?? 0} terverifikasi · ${angka["Diproses"] ?? 0} diproses`, warna: "biru" },
-    { k: "__terbit", label: "Tiket terbit", n: (angka["Tiket Terbit"] ?? 0) + (angka["Berangkat"] ?? 0), sub: `${angka["Berangkat"] ?? 0} sudah berangkat`, warna: "hijau" },
+    { k: "__terbit", label: "Tiket terbit", n: (angka["Tiket Terbit"] ?? 0) + (angka["Berangkat"] ?? 0), sub: `${angka["Berangkat"] ?? 0} sudah pulang`, warna: "hijau" },
   ];
   const SEG: [string, number, string][] = [
-    ["Berangkat", angka["Berangkat"] ?? 0, "hijau-tua"],
+    ["Sudah pulang", angka["Berangkat"] ?? 0, "hijau-tua"],
     ["Tiket terbit", angka["Tiket Terbit"] ?? 0, "hijau"],
     ["Diproses", angka["Diproses"] ?? 0, "biru"],
     ["Terverifikasi", angka["Terverifikasi"] ?? 0, "biru-muda"],
@@ -735,7 +735,7 @@ export default function AdminPulang() {
                       </td>
                       <td>
                         <span className="plad-badge pd-badge" data-s={r.tiket?.status ?? ""}>
-                          {r.tiket?.status ?? "Belum isi"}
+                          {labelStatus(r.tiket?.status) || "Belum isi"}
                         </span>
                         {(r.tiket?.maskapai || r.tiket?.kodeBooking) && (
                           <div className="pd-kecil">
@@ -777,7 +777,9 @@ export default function AdminPulang() {
                 <select value={ubah.status} onChange={(e) => setUbah((v) => ({ ...v, status: e.target.value }))}>
                   <option value="">Ubah status…</option>
                   {STATUS_TIKET.map((s) => (
-                    <option key={s}>{s}</option>
+                    <option key={s} value={s}>
+                      {labelStatus(s)}
+                    </option>
                   ))}
                 </select>
                 <label className="pd-lbl">

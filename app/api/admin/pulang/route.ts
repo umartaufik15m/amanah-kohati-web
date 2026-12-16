@@ -1,3 +1,4 @@
+import { labelStatus } from "@/lib/pulang-data";
 import { isAdmin } from "@/lib/auth";
 import { bacaLog, getInfo, setInfo, catat, hapusPeserta, hapusSemuaNik, normalWa, pendaftaranDibuka, pulangSiap, pulangTerbuka, resetPin, semuaData, ubahAkun, setPendaftaran, ubahMassal } from "@/lib/pulang";
 import { json } from "@/lib/pulang-api";
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
   switch (b.aksi) {
     case "ubah": {
       const n = await ubahMassal(was, b.ubah ?? {});
-      if (b.ubah?.status) await catat(`ubah status ${n} tiket → ${b.ubah.status}`);
+      if (b.ubah?.status) await catat(`ubah status ${n} tiket → ${labelStatus(b.ubah.status)}`);
       return json({ ok: true, n });
     }
     case "ekspor": {
