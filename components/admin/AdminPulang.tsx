@@ -30,6 +30,16 @@ const tglPendek = (d: string) => (d ? new Date(d + "T00:00:00+07:00").toLocaleDa
 const tglEfektif = (t: Tiket | null) => t?.tanggalTetap || t?.tanggal || "";
 const modaEf = (t: Tiket | null) => t?.modaTetap || t?.dari || "";
 const tujuanEf = (t: Tiket | null) => t?.tujuanTetap || t?.tujuan || "";
+const MODA_NAMA: Record<string, string> = { pesawat: "Pesawat", kapal: "Kapal", bus: "Bus", travel: "Travel", lainnya: "Lainnya" };
+const modaLaporan = (t: Tiket | null) => {
+  if (!t) return "Belum isi tiket";
+  const m = MODA_NAMA[modaEf(t)] ?? modaEf(t);
+  const tuj = tujuanEf(t);
+  const ganti = t.modaTetap && t.modaTetap !== t.dari ? ` (diajukan ${MODA_NAMA[t.dari] ?? t.dari})` : "";
+  return `${m}${tuj ? ` (${tuj})` : ""}${ganti ? `,${ganti.replace(" (", " ").replace(")", "")}` : ""}`;
+};
+const urutLaporan = (a: Baris, b: Baris) => a.badko.localeCompare(b.badko) || a.cabang.localeCompare(b.cabang) || a.nama.localeCompare(b.nama);
+const namaLaporan = (r: Baris) => (r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}`.trim() : r.nama);
 const waTampil = (w: string) => "0" + w.slice(2);
 
 async function post(body: unknown) {
@@ -204,16 +214,20 @@ export default function AdminPulang() {
 
   function eksporTanpaNik() {
     const pilihSet = new Set(target());
-    const rows: (string | number)[][] = [["No", "Nama", "No WA", "Cabang", "Badko", "Status peserta", "Penginapan", "Kamar", "Moda diajukan", "Tujuan diajukan", "Moda ditetapkan", "Tujuan ditetapkan", "Tanggal diajukan", "Tanggal pulang (ditetapkan)", "Jam (WIB)", "Status tiket", "Maskapai/armada", "No. perjalanan", "Kode booking"]];
+    const rows: (string | number)[][] = [["No", "Badko", "Cabang", "Nama", "Moda", "Tanggal diajukan", "Tanggal ditetapkan", "Catatan dari peserta"]];
     data
       .filter((r) => pilihSet.has(r.wa))
-      .forEach((r, i) => rows.push([i + 1, r.nama, teks(waTampil(r.wa)), r.cabang, r.badko, r.status, r.penginapan, r.kamar, r.tiket ? dariSingkat(r.tiket.dari) : "", r.tiket?.tujuan ?? "", r.tiket?.modaTetap ? dariSingkat(r.tiket.modaTetap) : "", r.tiket?.tujuanTetap ?? "", r.tiket?.tanggal ?? "", r.tiket?.tanggalTetap ?? "", r.tiket?.jam ?? "", labelStatus(r.tiket?.status) || "Belum isi", r.tiket?.maskapai ?? "", r.tiket?.nomorPerjalanan ?? "", r.tiket?.kodeBooking ?? ""]));
-    unduh(`rekap-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+      .sort(urutLaporan)
+      .forEach((r, i) => {
+        const t = r.tiket;
+        rows.push([i + 1, r.badko.replace(/^Kohati /, ""), r.cabang.replace(/^Kohati (HMI )?/, ""), namaLaporan(r), modaLaporan(t), t?.tanggal ?? "", t?.tanggalTetap ? `${t.tanggalTetap}${t.jam ? ` ${t.jam}` : ""}` : "", t?.catatan ?? ""]);
+      });
+    unduh(`laporan-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   }
 
   async function eksporPdf() {
     const pilihSet = new Set(target());
-    const baris = tampil.filter((r) => pilihSet.has(r.wa));
+    const baris = tampil.filter((r) => pilihSet.has(r.wa)).sort(urutLaporan);
     if (!baris.length) return alert("Tidak ada data untuk diunduh.");
     const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
     const moda = (id: string) => ({ pesawat: "Pesawat", kapal: "Kapal", bus: "Bus", travel: "Travel", lainnya: "Lainnya" })[id] ?? id;
@@ -233,7 +247,7 @@ export default function AdminPulang() {
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(15);
-    doc.text("Rekap Data Kepulangan Peserta", 14, 15);
+    doc.text("Laporan Data Kepulangan Peserta", 14, 15);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9.5);
     doc.setTextColor(90);
@@ -254,28 +268,24 @@ export default function AdminPulang() {
 
     autoTable(doc, {
       startY: 38,
-      head: [["No", "Nama", "No WA", "Cabang / Badko", "Status", "Moda", "Tujuan", "Diajukan", "Pulang (ditetapkan)", "Status tiket", "Maskapai · No. · Kode booking", "Penginapan"]],
+      head: [["No", "Badko", "Cabang", "Nama", "Moda", "Tanggal diajukan", "Tanggal ditetapkan", "Catatan dari peserta"]],
       body: baris.map((r, i) => {
         const t = r.tiket;
         return [
           i + 1,
-          t ? `${t.gelar} ${t.namaKtp}`.trim() : r.nama,
-          waTampil(r.wa),
-          `${r.cabang.replace(/^Kohati (HMI )?Cabang /, "")}\n${r.badko.replace(/^Kohati Badko /, "Badko ")}`,
-          r.status,
-          t ? (t.modaTetap && t.modaTetap !== t.dari ? `${moda(t.modaTetap)}\n(diajukan ${moda(t.dari)})` : moda(t.dari)) : "-",
-          t ? tujuanEf(t) || "-" : "-",
-          tg(t?.tanggal),
-          t?.tanggalTetap ? `${tg(t.tanggalTetap)}${t.jam ? `\n${t.jam.replace(":", ".")} WIB` : ""}` : "",
-          labelStatus(t?.status) || "Belum isi",
-          [t?.maskapai, t?.nomorPerjalanan, t?.kodeBooking].filter(Boolean).join(" · "),
-          `${r.penginapan}${r.kamar ? ` · ${r.kamar}` : ""}`,
+          r.badko.replace(/^Kohati Badko /, ""),
+          r.cabang.replace(/^Kohati (HMI )?Cabang /, ""),
+          namaLaporan(r),
+          modaLaporan(t),
+          tg(t?.tanggal) || "-",
+          t?.tanggalTetap ? `${tg(t.tanggalTetap)}${t.jam ? ` · ${t.jam.replace(":", ".")} WIB` : ""}` : "Belum ditetapkan",
+          t?.catatan || "-",
         ];
       }),
-      styles: { fontSize: 7.6, cellPadding: 1.6, valign: "top", lineColor: [225, 230, 227], lineWidth: 0.1 },
-      headStyles: { fillColor: [47, 122, 53], textColor: 255, fontStyle: "bold", fontSize: 7.8 },
+      styles: { fontSize: 8.4, cellPadding: 1.8, valign: "top", lineColor: [225, 230, 227], lineWidth: 0.1 },
+      headStyles: { fillColor: [47, 122, 53], textColor: 255, fontStyle: "bold", fontSize: 8.6 },
       alternateRowStyles: { fillColor: [246, 248, 247] },
-      columnStyles: { 0: { cellWidth: 8, halign: "right" }, 1: { cellWidth: 34 }, 2: { cellWidth: 23 }, 3: { cellWidth: 32 }, 4: { cellWidth: 15 }, 5: { cellWidth: 16 }, 6: { cellWidth: 34 }, 7: { cellWidth: 18 }, 8: { cellWidth: 21 }, 9: { cellWidth: 19 }, 11: { cellWidth: 26 } },
+      columnStyles: { 0: { cellWidth: 10, halign: "right" }, 1: { cellWidth: 36 }, 2: { cellWidth: 34 }, 3: { cellWidth: 44 }, 4: { cellWidth: 56 }, 5: { cellWidth: 25 }, 6: { cellWidth: 32 } },
       margin: { left: 10, right: 10 },
       didDrawPage: () => {
         const n = doc.getNumberOfPages();
@@ -285,7 +295,7 @@ export default function AdminPulang() {
         doc.text("Dokumen internal panitia · jangan disebarkan", 10, doc.internal.pageSize.getHeight() - 6);
       },
     });
-    doc.save(`rekap-kepulangan-${new Date().toISOString().slice(0, 10)}.pdf`);
+    doc.save(`laporan-kepulangan-${new Date().toISOString().slice(0, 10)}.pdf`);
   }
 
   async function resetPin(r: Baris) {
@@ -638,7 +648,7 @@ export default function AdminPulang() {
                   ⬇ PDF ({pilih.size || tampil.length})
                 </button>
                 <button className="pd-btn pd-btn--ghost" onClick={eksporTanpaNik}>
-                  ⬇ Rekap (tanpa NIK)
+                  ⬇ Laporan CSV
                 </button>
                 <button className="pd-btn pd-btn--ghost" onClick={ekspor}>
                   ⬇ Manifest + NIK ({pilih.size || tampil.length})
