@@ -18,6 +18,8 @@ const K_LOG = "ak:pl:log";
 const K_BUKA = "ak:pl:buka";
 const K_INFO = "ak:pl:info";
 const K_SLOT = "ak:pl:slot";
+const K_KELOMPOK = "ak:pl:kelompok"; // hanya untuk admin: wa → "amanah" | "koalisi"
+export const KELOMPOK = ["amanah", "koalisi"] as const;
 
 // ---------- kuota per cabang: satu Penuh dan satu Peninjau ----------
 const STATUS_KUOTA = ["Penuh", "Peninjau"];
@@ -340,9 +342,10 @@ export async function ubahAkun(wa: string, isi: { nama?: string; cabang?: string
     await pindahSlot({ status: a.status, cabang: a.cabang, wa: waBaru }, lama);
     return "Nomor itu sudah dipakai akun lain.";
   }
-  const [tiket] = await redis([["HGET", K_TIKET, wa]]);
+  const [tiket, kel] = await redis([["HGET", K_TIKET, wa], ["HGET", K_KELOMPOK, wa]]);
   const cmds: (string | number)[][] = [["HDEL", K_AKUN, wa], ["DEL", `ak:pl:gagal:${wa}`], ["DEL", `ak:pl:gagal:${waBaru}`]];
   if (tiket) cmds.unshift(["HSET", K_TIKET, waBaru, String(tiket)], ["HDEL", K_TIKET, wa]);
+  if (kel) cmds.unshift(["HSET", K_KELOMPOK, waBaru, String(kel)], ["HDEL", K_KELOMPOK, wa]);
   await redis(cmds);
   return null;
 }
@@ -389,10 +392,13 @@ export function tiketPublik(t: Tiket | null) {
 }
 
 // ---------- admin ----------
-export type Baris = AkunPublik & { tiket: (Omit<Tiket, "nik"> & { nik: string }) | null };
+export type Baris = AkunPublik & { tiket: (Omit<Tiket, "nik"> & { nik: string }) | null; kelompok?: string };
 
 export async function semuaData(nikLengkap = false): Promise<Baris[]> {
-  const [a, t] = await redis([["HGETALL", K_AKUN], ["HGETALL", K_TIKET]]);
+  const [a, t, kl] = await redis([["HGETALL", K_AKUN], ["HGETALL", K_TIKET], ["HGETALL", K_KELOMPOK]]);
+  const kel = new Map<string, string>();
+  const arrK = (kl as string[]) ?? [];
+  for (let i = 0; i < arrK.length; i += 2) kel.set(arrK[i], arrK[i + 1]);
   const akun = new Map<string, Akun>();
   const arrA = (a as string[]) ?? [];
   for (let i = 0; i < arrA.length; i += 2) {
@@ -416,7 +422,7 @@ export async function semuaData(nikLengkap = false): Promise<Baris[]> {
       const plain = dekripNik(tk.nik);
       nik = nikLengkap ? plain : samarkanNik(plain);
     }
-    out.push({ ...pub, tiket: tk ? { ...tk, nik } : null });
+    out.push({ ...pub, tiket: tk ? { ...tk, nik } : null, kelompok: kel.get(wa) || "" });
   }
   return out.sort((x, y) => x.dibuat.localeCompare(y.dibuat));
 }
@@ -443,13 +449,21 @@ export async function ubahMassal(was: string[], ubah: { status?: string; alasan?
   return cmds.length;
 }
 
+/** Tandai kelompok peserta (khusus admin, tidak terlihat peserta). nilai kosong = hapus tanda. */
+export async function tandaiKelompok(was: string[], nilai: string) {
+  if (nilai && !(KELOMPOK as readonly string[]).includes(nilai)) return 0;
+  if (!was.length) return 0;
+  await redis(was.map((w) => (nilai ? ["HSET", K_KELOMPOK, w, nilai] : ["HDEL", K_KELOMPOK, w])));
+  return was.length;
+}
+
 export async function hapusPeserta(wa: string) {
   const [raw] = await redis([["HGET", K_AKUN, wa]]);
   if (raw) {
     const a = JSON.parse(String(raw)) as Akun;
     await pindahSlot({ status: a.status, cabang: a.cabang, wa }, { status: "-", cabang: "-", wa });
   }
-  await redis([["HDEL", K_AKUN, wa], ["HDEL", K_TIKET, wa]]);
+  await redis([["HDEL", K_AKUN, wa], ["HDEL", K_TIKET, wa], ["HDEL", K_KELOMPOK, wa]]);
 }
 
 /** Menghapus NIK dari semua tiket (setelah perjalanan selesai). */

@@ -1,6 +1,6 @@
 import { labelStatus } from "@/lib/pulang-data";
 import { isAdmin } from "@/lib/auth";
-import { bacaLog, getInfo, setInfo, catat, hapusPeserta, hapusSemuaNik, normalWa, pendaftaranDibuka, pulangSiap, pulangTerbuka, resetPin, semuaData, ubahAkun, setPendaftaran, ubahMassal } from "@/lib/pulang";
+import { bacaLog, getInfo, setInfo, catat, hapusPeserta, hapusSemuaNik, normalWa, pendaftaranDibuka, pulangSiap, pulangTerbuka, resetPin, semuaData, ubahAkun, setPendaftaran, ubahMassal, tandaiKelompok } from "@/lib/pulang";
 import { json } from "@/lib/pulang-api";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +56,11 @@ export async function POST(req: Request) {
       for (const w of was) await hapusPeserta(w);
       await catat(`hapus ${was.length} peserta`);
       return json({ ok: true });
+    case "kelompok": {
+      const n = await tandaiKelompok(was, String(b.nilai ?? ""));
+      await catat(`tandai ${n} peserta → ${b.nilai === "amanah" ? "Tim Amanah" : b.nilai === "koalisi" ? "Koalisi" : "tanpa tanda"}`);
+      return json({ ok: true, n });
+    }
     case "hapusNik":
       return json({ ok: true, n: await hapusSemuaNik() });
     default:

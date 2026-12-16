@@ -1005,3 +1005,14 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .pl .pl-bantuan--dua > div { width: 100%; }
 .pd-jadwal[open] summary .pd-muted { visibility: hidden; }
 .pd-jadwal summary b { font-size: 15px; }
+.pd-tag--amanah { background: #2f7a35 !important; color: #fff !important; }
+.pd-tag--koalisi { background: #c2577d !important; color: #fff !important; }
+.pd-kel .pd-kel--amanah b { color: #2f7a35; }
+.pd-kel .pd-kel--koalisi b { color: #c2577d; }
+.pd-massal__kel { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; font-size: 13px; color: #cfe6c4; }
+.pd-massal__kel button { font: inherit; font-size: 12px; font-weight: 600; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.pd-massal__kel button:hover { background: rgba(255,255,255,.12); }
+.pd-massal__h { flex-wrap: wrap; }
+.pd-ringkas { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 2.6fr); }
+@media (max-width: 1250px) { .pd-ringkas { grid-template-columns: 1fr 1fr; } .pd-ringkas > :last-child { grid-column: auto; } }
+@media (max-width: 640px) { .pd-ringkas { grid-template-columns: 1fr; } }

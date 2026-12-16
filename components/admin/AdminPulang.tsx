@@ -23,8 +23,9 @@ type Tiket = {
   tujuanTetap?: string;
   catatanAdmin?: string;
 };
-type Baris = { wa: string; nama: string; badko: string; cabang: string; status: string; penginapan: string; kamar: string; dibuat: string; tiket: Tiket | null };
+type Baris = { wa: string; nama: string; badko: string; cabang: string; status: string; penginapan: string; kamar: string; dibuat: string; tiket: Tiket | null; kelompok?: string };
 
+const KEL_LABEL: Record<string, string> = { amanah: "Tim Amanah", koalisi: "Koalisi" };
 const dariSingkat = (id: string) => ({ pesawat: "Radin Inten", kapal: "Bakauheni", bus: "Rajabasa", travel: "Travel", lainnya: "Lainnya" })[id] ?? id;
 const tglPendek = (d: string) => (d ? new Date(d + "T00:00:00+07:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : "-");
 const tglEfektif = (t: Tiket | null) => t?.tanggalTetap || t?.tanggal || "";
@@ -52,7 +53,7 @@ async function post(body: unknown) {
   return j;
 }
 
-const F_KOSONG = { q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", cabang: "", penginapan: "", catatan: "" };
+const F_KOSONG = { kelompok: "", q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", cabang: "", penginapan: "", catatan: "" };
 
 function unduh(nama: string, rows: (string | number)[][]) {
   const esc = (s: string | number) => `"${String(s ?? "").replace(/"/g, '""')}"`;
@@ -107,6 +108,7 @@ export default function AdminPulang() {
     return data.filter((r) => {
       const t = r.tiket;
       if (q && !`${r.nama} ${r.wa} ${waTampil(r.wa)} ${r.cabang} ${t?.namaKtp ?? ""} ${t?.tujuan ?? ""} ${t?.tujuanTetap ?? ""} ${t?.kodeBooking ?? ""}`.toLowerCase().includes(q)) return false;
+      if (f.kelompok && (f.kelompok === "__bukan" ? !!r.kelompok : r.kelompok !== f.kelompok)) return false;
       if (f.peserta && r.status !== f.peserta) return false;
       if (f.badko && r.badko !== f.badko) return false;
       if (f.cabang && r.cabang !== f.cabang) return false;
@@ -176,7 +178,9 @@ export default function AdminPulang() {
       if (!r.tiket) moda.belum++;
       else if (r.tiket.status !== "Ditolak" && r.tiket.status !== "Batal") moda[modaEf(r.tiket)] = (moda[modaEf(r.tiket)] ?? 0) + 1;
     }
-    return { badko: badko.size, cabang: cabang.size, peserta, moda };
+    const kel = { amanah: 0, koalisi: 0, __bukan: 0 } as Record<string, number>;
+    for (const r of data) kel[r.kelompok || "__bukan"] = (kel[r.kelompok || "__bukan"] ?? 0) + 1;
+    return { badko: badko.size, cabang: cabang.size, peserta, moda, kel };
   }, [data]);
 
   const angka = useMemo(() => {
@@ -217,13 +221,13 @@ export default function AdminPulang() {
 
   function eksporTanpaNik() {
     const pilihSet = new Set(target());
-    const rows: (string | number)[][] = [["No", "Badko", "Cabang", "Nama", "Moda", "Rute", "Tanggal diajukan", "Tanggal ditetapkan", "Catatan dari peserta"]];
+    const rows: (string | number)[][] = [["No", "Badko", "Cabang", "Nama", "Kelompok", "Moda", "Rute", "Tanggal diajukan", "Tanggal ditetapkan", "Catatan dari peserta"]];
     data
       .filter((r) => pilihSet.has(r.wa))
       .sort(urutLaporan)
       .forEach((r, i) => {
         const t = r.tiket;
-        rows.push([i + 1, r.badko.replace(/^Kohati Badko /, ""), r.cabang.replace(/^Kohati (HMI )?Cabang /, ""), namaLaporan(r), modaSaja(t), t ? tujuanEf(t) : "", t?.tanggal ?? "", t?.tanggalTetap ?? "", t?.catatan ?? ""]);
+        rows.push([i + 1, r.badko.replace(/^Kohati Badko /, ""), r.cabang.replace(/^Kohati (HMI )?Cabang /, ""), namaLaporan(r), KEL_LABEL[r.kelompok ?? ""] ?? "", modaSaja(t), t ? tujuanEf(t) : "", t?.tanggal ?? "", t?.tanggalTetap ?? "", t?.catatan ?? ""]);
       });
     unduh(`laporan-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   }
@@ -245,6 +249,7 @@ export default function AdminPulang() {
       f.dari && `Moda ${({ pesawat: "Pesawat", kapal: "Kapal", bus: "Bus", travel: "Travel", lainnya: "Lainnya" } as Record<string, string>)[f.dari] ?? f.dari}`,
       f.status && `Status ${f.status.replace(/^__/, "")}`,
       f.peserta && `Peserta ${f.peserta}`,
+      f.kelompok && (f.kelompok === "__bukan" ? "Belum ditandai" : KEL_LABEL[f.kelompok]),
       f.q && `Cari "${f.q}"`,
     ].filter(Boolean);
 
@@ -390,6 +395,15 @@ export default function AdminPulang() {
     muat();
   }
 
+  async function tandai(nilai: string) {
+    if (!pilih.size) return;
+    const label = nilai ? KEL_LABEL[nilai] : "tanpa tanda";
+    if (!confirm(`Tandai ${pilih.size} peserta sebagai ${label}?`)) return;
+    const j = await post({ aksi: "kelompok", was: [...pilih], nilai });
+    setPesan(`${j.n} peserta ditandai: ${label}.`);
+    muat();
+  }
+
   async function hapusPilih() {
     if (!pilih.size || !confirm(`Hapus ${pilih.size} akun beserta tiketnya? Tidak bisa dibatalkan.`)) return;
     await post({ aksi: "hapus", was: [...pilih] });
@@ -462,6 +476,26 @@ export default function AdminPulang() {
           </section>
 
           <section className="pd-ringkas">
+            <div className="pd-card pd-kel">
+              <div className="pd-card__h">
+                <h2>Kelompok</h2>
+                <span className="pd-muted">hanya terlihat admin</span>
+              </div>
+              <div className="pd-angka">
+                {(
+                  [
+                    ["amanah", "Tim Amanah"],
+                    ["koalisi", "Koalisi"],
+                    ["__bukan", "Belum ditandai"],
+                  ] as const
+                ).map(([k, l]) => (
+                  <button key={k} className={`pd-kel--${k} ${f.kelompok === k ? "is-on" : ""}`} onClick={() => setF((v) => ({ ...v, kelompok: v.kelompok === k ? "" : k }))}>
+                    <b>{ringkas.kel[k] ?? 0}</b>
+                    <span>{l}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="pd-card">
               <div className="pd-card__h">
                 <h2>Asal peserta</h2>
@@ -624,6 +658,12 @@ export default function AdminPulang() {
                   </option>
                 ))}
               </select>
+              <select value={f.kelompok} onChange={set("kelompok")} aria-label="Kelompok">
+                <option value="">Semua kelompok</option>
+                <option value="amanah">Tim Amanah</option>
+                <option value="koalisi">Koalisi</option>
+                <option value="__bukan">Belum ditandai</option>
+              </select>
               <details className="pd-more">
                 <summary>Filter lain</summary>
                 <div>
@@ -729,6 +769,7 @@ export default function AdminPulang() {
                               {waTampil(r.wa)}
                             </a>
                             <em className="pd-tag">{r.status}</em>
+                            {r.kelompok && <em className={`pd-tag pd-tag--${r.kelompok}`}>{KEL_LABEL[r.kelompok] ?? r.kelompok}</em>}
                           </span>
                         </div>
                       </td>
@@ -810,6 +851,12 @@ export default function AdminPulang() {
                 <button className="pd-link" onClick={() => setPilih(new Set())}>
                   Batal pilih
                 </button>
+                <span className="pd-massal__kel">
+                  Tandai:
+                  <button onClick={() => tandai("amanah")}>Tim Amanah</button>
+                  <button onClick={() => tandai("koalisi")}>Koalisi</button>
+                  <button onClick={() => tandai("")}>Hapus tanda</button>
+                </span>
                 <button className="pd-link pd-link--merah" onClick={hapusPilih}>
                   Hapus akun
                 </button>
