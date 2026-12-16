@@ -1018,3 +1018,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 @media (max-width: 640px) { .pd-ringkas { grid-template-columns: 1fr; } }
 .pd-orang b.pd-nama--amanah { color: #2f7a35; }
 .pd-orang b.pd-nama--koalisi { color: #b04a70; }
+.pd-card--data { overflow: visible; }
+.pd-card--data .pd-scroll--tabel { border-radius: 0 0 12px 12px; }
+.pd-more > div { right: auto; left: 0; }
+@media (max-width: 640px) { .pd-more { position: static; } .pd-more > div { left: 12px; right: 12px; width: auto; } .pd-filter { position: relative; } }
