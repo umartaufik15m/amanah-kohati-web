@@ -232,10 +232,16 @@ export default function AdminPulang() {
     unduh(`laporan-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   }
 
-  async function eksporPdf() {
+  async function eksporPdf(denganNik = false) {
     const pilihSet = new Set(target());
-    const baris = tampil.filter((r) => pilihSet.has(r.wa)).sort(urutLaporan);
+    let baris = tampil.filter((r) => pilihSet.has(r.wa)).sort(urutLaporan);
     if (!baris.length) return alert("Tidak ada data untuk diunduh.");
+    if (denganNik) {
+      if (!confirm(`Unduh PDF ${baris.length} peserta LENGKAP dengan NIK?\nKirim hanya ke pihak resmi (maskapai/armada), jangan ke grup WA.`)) return;
+      const j = await post({ aksi: "ekspor", was: baris.map((r) => r.wa) });
+      const nikMap = new Map((j.data as Baris[]).map((r) => [r.wa, r.tiket?.nik ?? ""]));
+      baris = baris.map((r) => (r.tiket ? { ...r, tiket: { ...r.tiket, nik: nikMap.get(r.wa) ?? "" } } : r));
+    }
     const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
     const moda = (id: string) => ({ pesawat: "Pesawat", kapal: "Kapal", bus: "Bus", travel: "Travel", lainnya: "Lainnya" })[id] ?? id;
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
@@ -255,7 +261,7 @@ export default function AdminPulang() {
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(15);
-    doc.text("Laporan Data Kepulangan Peserta", 14, 15);
+    doc.text(denganNik ? "Manifest Kepulangan Peserta (dengan NIK)" : "Laporan Data Kepulangan Peserta", 14, 15);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9.5);
     doc.setTextColor(90);
@@ -275,12 +281,8 @@ export default function AdminPulang() {
     doc.text(doc.splitTextToSize(ringkas.join("  ·  "), W - 28), 14, 32);
 
     const WARNA: [number, number, number][] = [
-      [220, 238, 214],
-      [252, 226, 235],
-      [221, 233, 250],
-      [255, 240, 205],
-      [233, 225, 248],
-      [214, 240, 238],
+      [255, 255, 255],
+      [241, 245, 240],
     ];
     const badkoIdx = new Map<string, number>();
     const cabangIdx = new Map<string, number>();
@@ -291,7 +293,7 @@ export default function AdminPulang() {
     }
     autoTable(doc, {
       startY: 38,
-      head: [["No", "Badko", "Cabang", "Nama", "Moda", "Rute", "Tgl diajukan", "Tgl ditetapkan", "Catatan dari peserta"]],
+      head: [["No", "Badko", "Cabang", "Nama", ...(denganNik ? ["NIK"] : []), "Moda", "Rute", "Tgl diajukan", "Tgl ditetapkan", "Catatan dari peserta"]],
       body: baris.map((r, i) => {
         const t = r.tiket;
         return [
@@ -299,6 +301,7 @@ export default function AdminPulang() {
           latin1(r.badko.replace(/^Kohati Badko /, "")),
           latin1(r.cabang.replace(/^Kohati (HMI )?Cabang /, "")),
           latin1(namaLaporan(r)),
+          ...(denganNik ? [t?.nik || "-"] : []),
           modaSaja(t),
           t ? latin1(tujuanEf(t)) || "-" : "-",
           tg(t?.tanggal) || "-",
@@ -308,16 +311,23 @@ export default function AdminPulang() {
       }),
       styles: { fontSize: 8.4, cellPadding: 1.8, valign: "top", lineColor: [215, 222, 218], lineWidth: 0.1, textColor: [29, 43, 34] },
       headStyles: { fillColor: [47, 122, 53], textColor: 255, fontStyle: "bold", fontSize: 8.6 },
-      columnStyles: { 0: { cellWidth: 10, halign: "right" }, 1: { cellWidth: 32, fontStyle: "bold" }, 2: { cellWidth: 32 }, 3: { cellWidth: 44 }, 4: { cellWidth: 18 }, 5: { cellWidth: 46 }, 6: { cellWidth: 22 }, 7: { cellWidth: 24 } },
+      columnStyles: denganNik
+        ? { 0: { cellWidth: 9, halign: "right" }, 1: { cellWidth: 34, fontStyle: "bold" }, 2: { cellWidth: 28 }, 3: { cellWidth: 38 }, 4: { cellWidth: 30 }, 5: { cellWidth: 16 }, 6: { cellWidth: 36 }, 7: { cellWidth: 21 }, 8: { cellWidth: 21 } }
+        : { 0: { cellWidth: 10, halign: "right" }, 1: { cellWidth: 32, fontStyle: "bold" }, 2: { cellWidth: 32 }, 3: { cellWidth: 44 }, 4: { cellWidth: 18 }, 5: { cellWidth: 46 }, 6: { cellWidth: 22 }, 7: { cellWidth: 24 } },
       didParseCell: (d) => {
         if (d.section !== "body") return;
+        const prev = baris[d.row.index - 1];
+        if (prev && prev.badko !== baris[d.row.index].badko) {
+          d.cell.styles.lineWidth = { top: 0.5, right: 0.1, bottom: 0.1, left: 0.1 };
+          d.cell.styles.lineColor = [150, 170, 155];
+        }
         const r = baris[d.row.index];
         const bi = badkoIdx.get(r.badko) ?? 0;
         const ci = cabangIdx.get(r.cabang + "|" + r.badko) ?? 0;
         const [cr, cg, cb] = WARNA[bi % WARNA.length];
-        const k = ci % 2 ? 0.55 : 1;
+        const k = ci % 2 ? 0.6 : 1;
         d.cell.styles.fillColor = [Math.round(255 - (255 - cr) * k), Math.round(255 - (255 - cg) * k), Math.round(255 - (255 - cb) * k)];
-        if (d.column.index === 7 && !r.tiket?.tanggalTetap) d.cell.styles.textColor = [154, 122, 0];
+        if (d.column.index === (denganNik ? 8 : 7) && !r.tiket?.tanggalTetap) d.cell.styles.textColor = [154, 122, 0];
       },
       margin: { left: 10, right: 10 },
       didDrawPage: () => {
@@ -325,10 +335,10 @@ export default function AdminPulang() {
         doc.setFontSize(8);
         doc.setTextColor(130);
         doc.text(`Halaman ${n}`, W - 10, doc.internal.pageSize.getHeight() - 6, { align: "right" });
-        doc.text("Dokumen internal panitia · jangan disebarkan", 10, doc.internal.pageSize.getHeight() - 6);
+        doc.text(denganNik ? "RAHASIA · memuat NIK · hanya untuk pemesanan tiket, jangan disebarkan" : "Dokumen internal panitia · jangan disebarkan", 10, doc.internal.pageSize.getHeight() - 6);
       },
     });
-    doc.save(`laporan-kepulangan-${new Date().toISOString().slice(0, 10)}.pdf`);
+    doc.save(`${denganNik ? "manifest-nik" : "laporan"}-kepulangan-${new Date().toISOString().slice(0, 10)}.pdf`);
   }
 
   async function resetPin(r: Baris) {
@@ -715,8 +725,11 @@ export default function AdminPulang() {
                   <option value="cabang">Urut: badko & cabang</option>
                   <option value="baru">Urut: daftar terbaru</option>
                 </select>
-                <button className="pd-btn" onClick={eksporPdf}>
+                <button className="pd-btn" onClick={() => eksporPdf(false)}>
                   ⬇ PDF ({pilih.size || tampil.length})
+                </button>
+                <button className="pd-btn pd-btn--ghost" onClick={() => eksporPdf(true)}>
+                  ⬇ PDF + NIK
                 </button>
                 <button className="pd-btn pd-btn--ghost" onClick={eksporTanpaNik}>
                   ⬇ Laporan CSV
