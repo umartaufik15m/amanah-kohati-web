@@ -269,16 +269,70 @@ export default function AdminPulang() {
     doc.text(filterAktif.length ? `Filter: ${filterAktif.join(" · ")}` : pilih.size ? `${pilih.size} peserta dipilih` : "Semua peserta", 14, 26);
 
     const hit = (fn: (r: Baris) => boolean) => baris.filter(fn).length;
-    const ringkas = [
-      `${baris.length} peserta`,
-      `${new Set(baris.map((r) => r.badko)).size} badko`,
-      `${new Set(baris.map((r) => r.cabang)).size} cabang`,
-      ...STATUS_PESERTA.map((st) => `${st} ${hit((r) => r.status === st)}`),
-      ...TITIK_BERANGKAT.map((t) => `${moda(t.id)} ${hit((r) => !!r.tiket && modaEf(r.tiket) === t.id)}`),
-      `Belum isi ${hit((r) => !r.tiket)}`,
-    ];
+    const aktif = (r: Baris) => !!r.tiket && r.tiket.status !== "Ditolak" && r.tiket.status !== "Batal";
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
     doc.setTextColor(30);
-    doc.text(doc.splitTextToSize(ringkas.join("  ·  "), W - 28), 14, 32);
+    doc.text("Kesimpulan", 14, 34);
+    const mini = {
+      theme: "grid" as const,
+      styles: { fontSize: 8, cellPadding: 1.4, lineColor: [215, 222, 218] as [number, number, number], lineWidth: 0.1, textColor: [29, 43, 34] as [number, number, number] },
+      headStyles: { fillColor: [241, 245, 240] as [number, number, number], textColor: [29, 43, 34] as [number, number, number], fontStyle: "bold" as const },
+      columnStyles: { 1: { halign: "right" as const, cellWidth: 14 } },
+    };
+    const Y0 = 37;
+    const kotak: { judul: string; rows: (string | number)[][]; lebar: number }[] = [
+      {
+        judul: "Peserta",
+        lebar: 44,
+        rows: [
+          ["Total peserta", baris.length],
+          ["Badko", new Set(baris.map((r) => r.badko)).size],
+          ["Cabang", new Set(baris.map((r) => r.cabang)).size],
+          ["Sudah isi tiket", hit((r) => !!r.tiket)],
+          ["Belum isi tiket", hit((r) => !r.tiket)],
+        ],
+      },
+      { judul: "Status peserta", lebar: 40, rows: STATUS_PESERTA.map((st) => [st, hit((r) => r.status === st)]) },
+      { judul: "Moda pulang", lebar: 40, rows: TITIK_BERANGKAT.map((t) => [moda(t.id), hit((r) => aktif(r) && modaEf(r.tiket) === t.id)]) },
+      { judul: "Status tiket", lebar: 46, rows: STATUS_TIKET.map((st) => [labelStatus(st), hit((r) => r.tiket?.status === st)]) },
+    ];
+    let x = 14;
+    let bawah = Y0;
+    for (const k of kotak) {
+      autoTable(doc, { ...mini, startY: Y0, margin: { left: x }, tableWidth: k.lebar, head: [[k.judul, ""]], body: k.rows });
+      bawah = Math.max(bawah, (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY);
+      x += k.lebar + 4;
+    }
+    // jadwal per tanggal (tanggal ditetapkan, jika belum: diajukan)
+    const perTgl = new Map<string, Record<string, number>>();
+    for (const r of baris) {
+      if (!aktif(r)) continue;
+      const k = tglEfektif(r.tiket);
+      const v = perTgl.get(k) ?? {};
+      v[modaEf(r.tiket)] = (v[modaEf(r.tiket)] ?? 0) + 1;
+      v.total = (v.total ?? 0) + 1;
+      perTgl.set(k, v);
+    }
+    const tglRows = [...perTgl.entries()]
+      .sort((p, q) => (p[0] || "9").localeCompare(q[0] || "9"))
+      .map(([k, v]) => [k ? tg(k) : "Tanpa tanggal", ...TITIK_BERANGKAT.map((t) => v[t.id] || "-"), v.total]);
+    const lebarTgl = W - 10 - x;
+    autoTable(doc, {
+      ...mini,
+      startY: Y0,
+      margin: { left: x, right: 10 },
+      tableWidth: lebarTgl,
+      head: [["Jadwal pulang", ...TITIK_BERANGKAT.map((t) => moda(t.id)), "Total"]],
+      body: tglRows.length ? tglRows : [["Belum ada", "", "", "", "", "", ""]],
+      columnStyles: Object.fromEntries([...TITIK_BERANGKAT.map((_, i) => [i + 1, { halign: "right" as const }]), [TITIK_BERANGKAT.length + 1, { halign: "right" as const, fontStyle: "bold" as const }]]),
+    });
+    bawah = Math.max(bawah, (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY);
+    doc.setFontSize(7.5);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(110);
+    doc.text("Moda & jadwal memakai yang ditetapkan admin; jika belum ditetapkan, memakai pengajuan peserta. Tiket ditolak/batal tidak dihitung.", 14, bawah + 4);
+    const mulaiTabel = bawah + 9;
 
     const WARNA: [number, number, number][] = [
       [255, 255, 255],
@@ -292,7 +346,7 @@ export default function AdminPulang() {
       if (!cabangIdx.has(kc)) cabangIdx.set(kc, [...cabangIdx.keys()].filter((x) => x.endsWith("|" + r.badko)).length);
     }
     autoTable(doc, {
-      startY: 38,
+      startY: mulaiTabel,
       head: [["No", "Badko", "Cabang", "Nama", ...(denganNik ? ["NIK"] : []), "Moda", "Rute", "Tgl diajukan", "Tgl ditetapkan", "Catatan dari peserta"]],
       body: baris.map((r, i) => {
         const t = r.tiket;
