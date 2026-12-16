@@ -391,9 +391,8 @@ export default function AdminPulang() {
     if (!perModa) {
       tabel(baris, mulaiTabel, false);
     } else {
-      const urutTgl = (a: Baris, b: Baris) => tglEfektif(a.tiket).localeCompare(tglEfektif(b.tiket)) || urutLaporan(a, b);
       const bagian: { judul: string; rows: Baris[] }[] = [
-        ...TITIK_BERANGKAT.map((t) => ({ judul: moda(t.id), rows: baris.filter((r) => aktif(r) && modaEf(r.tiket) === t.id).sort(urutTgl) })),
+        ...TITIK_BERANGKAT.map((t) => ({ judul: moda(t.id), rows: baris.filter((r) => aktif(r) && modaEf(r.tiket) === t.id).sort(urutLaporan) })),
         { judul: "Belum isi tiket", rows: baris.filter((r) => !r.tiket).sort(urutLaporan) },
         { judul: "Ditolak / Batal", rows: baris.filter((r) => r.tiket && !aktif(r)).sort(urutLaporan) },
       ].filter((b) => b.rows.length);
