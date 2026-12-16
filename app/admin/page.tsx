@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { isAdmin } from "@/lib/auth";
-import { getAspirasi } from "@/lib/aspirasi";
+import { bersihkanDataLama } from "@/lib/bersih";
 import AdminLogin from "@/components/admin/AdminLogin";
 import AdminPanel from "@/components/admin/AdminPanel";
 
@@ -12,6 +12,6 @@ export const metadata: Metadata = {
 
 export default async function AdminPage() {
   if (!(await isAdmin())) return <AdminLogin />;
-  const aspirasi = await getAspirasi();
-  return <AdminPanel aspirasi={aspirasi.aspirasi} galatAspirasi={aspirasi.galat} />;
+  await bersihkanDataLama();
+  return <AdminPanel />;
 }

@@ -57,8 +57,6 @@ export default function AdminPulang() {
   const [ubah, setUbah] = useState({ status: "", maskapai: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" });
   const [pesan, setPesan] = useState("");
   const [info, setInfo] = useState({ aktif: true, judul: "", teks: "" });
-  const [ci, setCi] = useState({ aktif: false, judul: "Check-in Pleno 4", lat: "-5.376448", lng: "105.277942", radius: "150", buka: "", tutup: "" });
-  const [hadir, setHadir] = useState<Record<string, string>>({});
 
   async function muat() {
     setSt("muat");
@@ -72,10 +70,6 @@ export default function AdminPulang() {
       setTerbuka(j.terbuka);
       setLog(j.log);
       setInfo(j.info);
-      setHadir(j.hadir ?? {});
-      const c = j.cfgCi;
-      const lokal = (iso: string) => (iso ? new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 16) : "");
-      setCi({ aktif: c.aktif, judul: c.judul, lat: String(c.lat), lng: String(c.lng), radius: String(c.radius), buka: lokal(c.buka), tutup: lokal(c.tutup) });
       setSt("ok");
     } catch {
       setSt("gagal");
@@ -85,7 +79,6 @@ export default function AdminPulang() {
     muat();
   }, []);
 
-  const penuh = useMemo(() => data.filter((r) => r.status === "Penuh"), [data]);
 
   const tampil = useMemo(() => {
     const q = f.q.toLowerCase();
@@ -167,23 +160,6 @@ export default function AdminPulang() {
     unduh(`rekap-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   }
 
-  function eksporCheckin() {
-    const jam = (v: string) => new Date(v.split("|")[0]).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
-    const urut = [...penuh].sort((a, b) => a.badko.localeCompare(b.badko) || a.cabang.localeCompare(b.cabang));
-    const n = urut.filter((r) => hadir[r.wa]).length;
-    const rows: (string | number)[][] = [
-      ["Laporan Check-in Pleno 4, peserta Penuh"],
-      [`Diunduh ${jam(new Date().toISOString())} WIB`, `Hadir ${n} dari ${urut.length}`],
-      [],
-      ["No", "Nama", "No WA", "Cabang", "Badko", "Penginapan", "Kamar", "Kehadiran", "Jam check-in (WIB)", "Cara"],
-    ];
-    urut.forEach((r, i) => {
-      const h = hadir[r.wa];
-      rows.push([i + 1, r.nama, teks(waTampil(r.wa)), r.cabang, r.badko, r.penginapan, r.kamar, h ? "Hadir" : "Belum", h ? jam(h) : "", h ? (h.includes("|manual") ? "Manual admin" : "GPS") : ""]);
-    });
-    unduh(`laporan-checkin-pleno4-${new Date().toISOString().slice(0, 10)}.csv`, rows);
-  }
-
   async function resetPin(r: Baris) {
     const pin = prompt(`PIN baru (6 angka) untuk ${r.nama}:`);
     if (!pin) return;
@@ -239,21 +215,7 @@ export default function AdminPulang() {
     setPesan("Pengumuman disimpan. Peserta melihatnya setelah memuat ulang halaman.");
   }
 
-  async function simpanCi() {
-    const wib = (v: string) => (v ? `${v}:00+07:00` : "");
-    await post({ aksi: "cfgCheckin", ...ci, buka: wib(ci.buka), tutup: wib(ci.tutup) });
-    setPesan("Pengaturan check-in disimpan.");
-    muat();
-  }
-  async function tandai(wa: string, hadirBaru: boolean) {
-    await post({ aksi: "tandaiHadir", was: [wa], hadir: hadirBaru });
-    muat();
-  }
-  async function hapusCi() {
-    if (!confirm("Hapus semua data check-in? Tidak bisa dibatalkan. Lakukan setelah pleno selesai.")) return;
-    await post({ aksi: "hapusCheckin" });
-    muat();
-  }
+
 
   async function hapusNik() {
     if (!confirm("Hapus SEMUA NIK dari sistem? Tindakan ini tidak bisa dibatalkan. Lakukan setelah semua tiket terbit/perjalanan selesai.")) return;
@@ -324,79 +286,6 @@ export default function AdminPulang() {
             </button>
           </p>
 
-          <details style={{ marginBottom: 14 }}>
-            <summary>
-              <b>Check-in Pleno 4 (peserta Penuh)</b> · {ci.aktif ? "aktif" : "mati"} · {penuh.filter((r) => hadir[r.wa]).length}/{penuh.length} hadir
-            </summary>
-            <div className="plad-info">
-              <label>
-                <input type="checkbox" checked={ci.aktif} onChange={(e) => setCi((v) => ({ ...v, aktif: e.target.checked }))} /> Aktifkan menu check-in di akun peserta Penuh
-              </label>
-              <div className="plad-bulk">
-                <label>
-                  Lintang
-                  <input value={ci.lat} onChange={(e) => setCi((v) => ({ ...v, lat: e.target.value }))} />
-                </label>
-                <label>
-                  Bujur
-                  <input value={ci.lng} onChange={(e) => setCi((v) => ({ ...v, lng: e.target.value }))} />
-                </label>
-                <label>
-                  Radius (meter)
-                  <input inputMode="numeric" value={ci.radius} onChange={(e) => setCi((v) => ({ ...v, radius: e.target.value }))} />
-                </label>
-                <label>
-                  Dibuka (WIB)
-                  <input type="datetime-local" value={ci.buka} onChange={(e) => setCi((v) => ({ ...v, buka: e.target.value }))} />
-                </label>
-                <label>
-                  Ditutup (WIB)
-                  <input type="datetime-local" value={ci.tutup} onChange={(e) => setCi((v) => ({ ...v, tutup: e.target.value }))} />
-                </label>
-              </div>
-              <div className="plad-tools">
-                <button className="btn btn--small" onClick={simpanCi}>
-                  Simpan pengaturan
-                </button>
-                <button onClick={eksporCheckin}>Unduh laporan check-in (CSV)</button>
-                <button onClick={hapusCi}>Hapus semua data check-in</button>
-              </div>
-              <small className="admin__muted">Koordinat peserta tidak disimpan, hanya jam check-in. Yang gagal karena GPS bisa ditandai hadir manual.</small>
-              <b>Belum check-in ({penuh.filter((r) => !hadir[r.wa]).length})</b>
-              <ul className="plad-ci">
-                {penuh
-                  .filter((r) => !hadir[r.wa])
-                  .map((r) => (
-                    <li key={r.wa}>
-                      <span>
-                        {r.nama} · {r.cabang}
-                      </span>
-                      <a href={`https://wa.me/${r.wa}`} target="_blank" rel="noopener noreferrer">
-                        WA
-                      </a>
-                      <button onClick={() => tandai(r.wa, true)}>Tandai hadir</button>
-                    </li>
-                  ))}
-              </ul>
-              <b>Sudah check-in ({penuh.filter((r) => hadir[r.wa]).length})</b>
-              <ul className="plad-ci">
-                {penuh
-                  .filter((r) => hadir[r.wa])
-                  .map((r) => (
-                    <li key={r.wa}>
-                      <span>
-                        {r.nama} · {r.cabang}
-                      </span>
-                      <small>
-                        {new Date(hadir[r.wa].split("|")[0]).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })}
-                        {hadir[r.wa].includes("|manual") ? " (manual)" : ""}
-                      </small>
-                      <button onClick={() => tandai(r.wa, false)}>Batalkan</button>
-                    </li>
-                  ))}
-              </ul>
-            </div>
-          </details>
 
           <details style={{ marginBottom: 14 }}>
             <summary>

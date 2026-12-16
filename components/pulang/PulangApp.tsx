@@ -493,102 +493,6 @@ function FormPin({ selesai, batal }: { selesai: () => void; batal: () => void })
   );
 }
 
-type DataCi = { judul: string; status: "belum" | "buka" | "tutup"; radius: number; buka: string; tutup: string; waktu: string | null };
-const jamWib = (iso: string) => new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).replace(".", ":");
-
-function CheckIn({ d, selesai }: { d: DataCi; selesai: (waktu: string) => void }) {
-  const [busy, setBusy] = useState(false);
-  const [galat, setGalat] = useState("");
-  const [setuju, setSetuju] = useState(false);
-
-  function cek() {
-    setGalat("");
-    if (!navigator.geolocation) return setGalat("Browser ini tidak mendukung lokasi. Hubungi Umar untuk dicatat manual.");
-    setBusy(true);
-    navigator.geolocation.getCurrentPosition(
-      async (p) => {
-        try {
-          const j = await kirim("/api/pulang/checkin", { lat: p.coords.latitude, lng: p.coords.longitude, akurasi: p.coords.accuracy });
-          selesai(j.waktu);
-        } catch (e) {
-          setGalat((e as Error).message);
-        } finally {
-          setBusy(false);
-        }
-      },
-      (e) => {
-        setBusy(false);
-        setGalat(e.code === 1 ? "Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini di pengaturan browser, lalu coba lagi. Atau hubungi Umar." : "Lokasi belum terbaca. Pastikan GPS aktif dan coba lagi di dekat jendela atau area terbuka.");
-      },
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
-    );
-  }
-
-  const keadaan = d.waktu ? "hadir" : d.status;
-  const label = { hadir: "Hadir", buka: "Dibuka", belum: "Belum dibuka", tutup: "Ditutup" }[keadaan];
-  const jendela = d.buka || d.tutup ? `${d.buka ? jamWib(d.buka) : "…"} – ${d.tutup ? jamWib(d.tutup) : "…"} WIB` : "Sesuai arahan panitia";
-
-  return (
-    <div className={`pl-card pl-ci pl-ci--${keadaan}`}>
-      <div className="pl-ci__head">
-        <span className="pl-ci__ic" aria-hidden="true">
-          <Ikon d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
-        </span>
-        <div className="pl-ci__t">
-          <b>{d.judul}</b>
-          <small>Khusus peserta Penuh</small>
-        </div>
-        <span className="pl-ci__badge">{label}</span>
-      </div>
-
-      {keadaan === "hadir" ? (
-        <div className="pl-ci__ok">
-          <span className="pl-ci__cek" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-          </span>
-          <b>Kehadiranmu tercatat</b>
-          <span>Pukul {jamWib(d.waktu!)} WIB · Terima kasih</span>
-        </div>
-      ) : (
-        <>
-          <div className="pl-ci__meta">
-            <div>
-              <small>Waktu</small>
-              <b>{jendela}</b>
-            </div>
-            <div>
-              <small>Area</small>
-              <b>±{d.radius} m dari forum</b>
-            </div>
-          </div>
-          {keadaan === "belum" && <p className="pl-ci__msg">Tombol check-in aktif saat waktunya dibuka. Muat ulang halaman ini nanti.</p>}
-          {keadaan === "tutup" && (
-            <>
-              <p className="pl-ci__msg">Check-in sudah ditutup. Kalau kamu sudah di lokasi, minta dicatat manual.</p>
-              <TombolUmar teks="Hubungi Umar" pesan="Halo Kak Umar, saya peserta Penuh sudah di lokasi forum tapi check-in sudah ditutup." />
-            </>
-          )}
-          {keadaan === "buka" && (
-            <>
-              <label className="pl-ci__izin">
-                <input type="checkbox" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} />
-                <span>Izinkan lokasi HP dicek sekali. Koordinat tidak disimpan, hanya jam hadir.</span>
-              </label>
-              {galat && <p className="aspirasi__err">{galat}</p>}
-              <button className="btn pl-ci__btn" disabled={!setuju || busy} onClick={cek}>
-                {busy ? "Membaca lokasi…" : "Check-in sekarang"}
-              </button>
-              <div className="pl-ci__alt">
-                <TombolUmar teks="GPS bermasalah?" pesan="Halo Kak Umar, saya peserta Penuh sudah di lokasi forum tapi check-in GPS bermasalah." />
-              </div>
-            </>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
 type Teman = { saya: boolean; nama: string; status: string; penginapan: string; tiket: { status: string; dari: string; tujuan: string; tanggal: string } | null };
 
 function DataCabang({ tutup }: { tutup: () => void }) {
@@ -670,7 +574,6 @@ export default function PulangApp() {
   const [edit, setEdit] = useState(false);
   const [panel, setPanel] = useState<null | "profil" | "pin" | "cabang">(null);
   const [ok, setOk] = useState("");
-  const [ci, setCi] = useState<DataCi | null>(null);
   const [info, setInfo] = useState<{ judul: string; teks: string } | null>(null);
   const [galat, setGalat] = useState("");
 
@@ -683,7 +586,6 @@ export default function PulangApp() {
       setAkun(j.akun);
       setTiket(j.tiket);
       setInfo(j.info ?? null);
-      setCi(j.checkin ?? null);
     } catch (e) {
       setGalat((e as Error).message || "Gagal memuat.");
     } finally {
@@ -768,12 +670,6 @@ export default function PulangApp() {
         <>
           <h2 className="pl-sec">Pengumuman</h2>
           <Pengumuman info={info} />
-        </>
-      )}
-      {ci && (
-        <>
-          <h2 className="pl-sec">Kehadiran</h2>
-          <CheckIn d={ci} selesai={(w) => setCi({ ...ci, waktu: w })} />
         </>
       )}
 

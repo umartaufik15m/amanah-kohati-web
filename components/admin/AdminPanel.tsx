@@ -1,11 +1,9 @@
 "use client";
 
-import type { Aspirasi } from "@/lib/aspirasi";
-import AdminAspirasi from "./AdminAspirasi";
 import AdminStatistik from "./AdminStatistik";
 import AdminPulang from "./AdminPulang";
 
-export default function AdminPanel({ aspirasi, galatAspirasi = [] }: { aspirasi: Aspirasi[]; galatAspirasi?: string[] }) {
+export default function AdminPanel() {
   const keluar = async () => {
     await fetch("/api/admin/login", { method: "DELETE" });
     window.location.reload();
@@ -28,7 +26,6 @@ export default function AdminPanel({ aspirasi, galatAspirasi = [] }: { aspirasi:
 
       <AdminStatistik />
 
-      <AdminAspirasi awal={aspirasi} galatAwal={galatAspirasi} />
     </main>
   );
 }

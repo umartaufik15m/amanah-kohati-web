@@ -17,8 +17,6 @@ const K_TIKET = "ak:pl:tiket";
 const K_LOG = "ak:pl:log";
 const K_BUKA = "ak:pl:buka";
 const K_INFO = "ak:pl:info";
-const K_CFG_CI = "ak:pl:ci:cfg";
-const K_CI = "ak:pl:ci";
 const K_SLOT = "ak:pl:slot";
 
 // ---------- kuota per cabang: satu Penuh dan satu Peninjau ----------
@@ -64,70 +62,6 @@ async function pindahSlot(lama: IdSlot | null, baru: IdSlot): Promise<string | n
     if (String(pemegang) === lama!.wa) await redis([["HDEL", K_SLOT, kl]]);
   }
   return null;
-}
-
-// ---------- check-in kehadiran pleno (hanya waktu, tanpa koordinat) ----------
-export type CfgCheckin = { aktif: boolean; judul: string; lat: number; lng: number; radius: number; buka: string; tutup: string };
-export const CFG_CI_AWAL: CfgCheckin = { aktif: false, judul: "Check-in Pleno 4", lat: -5.376448, lng: 105.277942, radius: 150, buka: "", tutup: "" };
-export async function getCfgCheckin(): Promise<CfgCheckin> {
-  const [raw] = await redis([["GET", K_CFG_CI]]);
-  if (!raw) return CFG_CI_AWAL;
-  try {
-    return { ...CFG_CI_AWAL, ...(JSON.parse(String(raw)) as Partial<CfgCheckin>) };
-  } catch {
-    return CFG_CI_AWAL;
-  }
-}
-export async function setCfgCheckin(i: Partial<CfgCheckin>) {
-  const lama = await getCfgCheckin();
-  const num = (v: unknown, d: number, min: number, max: number) => {
-    const n = Number(v);
-    return Number.isFinite(n) && n >= min && n <= max ? n : d;
-  };
-  const tgl = (v: unknown, d: string) => (v === "" ? "" : typeof v === "string" && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : d);
-  const baru: CfgCheckin = {
-    aktif: i.aktif ?? lama.aktif,
-    judul: i.judul !== undefined ? bersih(i.judul, 60) || lama.judul : lama.judul,
-    lat: num(i.lat, lama.lat, -90, 90),
-    lng: num(i.lng, lama.lng, -180, 180),
-    radius: num(i.radius, lama.radius, 30, 2000),
-    buka: tgl(i.buka, lama.buka),
-    tutup: tgl(i.tutup, lama.tutup),
-  };
-  await redis([["SET", K_CFG_CI, JSON.stringify(baru)]]);
-}
-export type StatusCi = "mati" | "belum" | "buka" | "tutup";
-export function statusCheckin(c: CfgCheckin, sekarang = Date.now()): StatusCi {
-  if (!c.aktif) return "mati";
-  if (c.buka && sekarang < Date.parse(c.buka)) return "belum";
-  if (c.tutup && sekarang > Date.parse(c.tutup)) return "tutup";
-  return "buka";
-}
-export function jarakMeter(lat1: number, lng1: number, lat2: number, lng2: number) {
-  const r = (d: number) => (d * Math.PI) / 180;
-  const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lng2 - lng1) / 2) ** 2;
-  return 6371000 * 2 * Math.asin(Math.sqrt(a));
-}
-export async function getCheckin(wa: string): Promise<string | null> {
-  const [v] = await redis([["HGET", K_CI, wa]]);
-  return v ? String(v) : null;
-}
-export async function catatCheckin(wa: string, manual = false) {
-  const [ada] = await redis([["HGET", K_CI, wa]]);
-  if (ada) return String(ada);
-  const t = new Date().toISOString() + (manual ? "|manual" : "");
-  await redis([["HSETNX", K_CI, wa, t]]);
-  return t;
-}
-export async function semuaCheckin(): Promise<Record<string, string>> {
-  const [h] = await redis([["HGETALL", K_CI]]);
-  const arr = (h as string[]) ?? [];
-  const o: Record<string, string> = {};
-  for (let i = 0; i < arr.length; i += 2) o[arr[i]] = arr[i + 1];
-  return o;
-}
-export async function hapusCheckin(wa?: string) {
-  await redis([wa ? ["HDEL", K_CI, wa] : ["DEL", K_CI]]);
 }
 
 export type Info = { aktif: boolean; judul: string; teks: string };
