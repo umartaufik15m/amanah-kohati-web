@@ -1003,3 +1003,5 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .pl .pl-bantuan--dua > div { flex-direction: column; align-items: stretch; gap: 10px; }
 .pl .pl-bantuan--dua .btn { width: 100%; text-align: center; justify-content: center; }
 .pl .pl-bantuan--dua > div { width: 100%; }
+.pd-jadwal[open] summary .pd-muted { visibility: hidden; }
+.pd-jadwal summary b { font-size: 15px; }

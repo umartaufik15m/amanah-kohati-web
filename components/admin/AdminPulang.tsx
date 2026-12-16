@@ -512,11 +512,14 @@ export default function AdminPulang() {
           </section>
 
           {perTanggal.length > 0 && (
-            <section className="pd-card">
-              <div className="pd-card__h">
-                <h2>Jadwal pulang per tanggal</h2>
-                <span className="pd-muted">pakai tanggal yang ditetapkan admin; jika belum, tanggal yang diajukan · klik baris untuk memfilter</span>
-              </div>
+            <details className="pd-card pd-det pd-jadwal">
+              <summary>
+                <b>Jadwal pulang per tanggal</b>
+                <span className="pd-muted">{perTanggal.length} tanggal · tampilkan</span>
+              </summary>
+              <p className="pd-muted" style={{ margin: "0 0 8px" }}>
+                Pakai tanggal yang ditetapkan admin; jika belum, tanggal yang diajukan. Klik baris untuk memfilter.
+              </p>
               <div className="pd-scroll">
                 <table className="pd-mini">
                   <thead>
@@ -549,7 +552,7 @@ export default function AdminPulang() {
                   </tbody>
                 </table>
               </div>
-            </section>
+            </details>
           )}
 
           <section className="pd-card pd-card--data">
