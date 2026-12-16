@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Cari, { type Opsi } from "./Cari";
-import { BADKO_CABANG, BANDARA, GELAR, KONTAK_UMAR, PENGINAPAN, PENGINAPAN_LAIN, STATUS_PESERTA, TITIK_BERANGKAT, labelStatus } from "@/lib/pulang-data";
+import { BADKO_CABANG, BANDARA, GELAR, KONTAK_TIKET, KONTAK_UMAR, PENGINAPAN, PENGINAPAN_LAIN, STATUS_PESERTA, TITIK_BERANGKAT, labelStatus } from "@/lib/pulang-data";
 
 type Akun = { wa: string; nama: string; badko: string; cabang: string; status: string; penginapan: string; kamar: string };
 type Tiket = {
@@ -29,6 +29,7 @@ type Tiket = {
 
 const ALUR = ["Terdaftar", "Terverifikasi", "Diproses", "Tiket Terbit", "Berangkat"];
 const waUmar = (pesan: string) => `https://wa.me/${KONTAK_UMAR.wa}?text=${encodeURIComponent(pesan)}`;
+const waTiket = (pesan: string) => `https://wa.me/${KONTAK_TIKET.wa}?text=${encodeURIComponent(pesan)}`;
 const tgl = (d: string) => (d ? new Date(d + "T00:00:00+07:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "-");
 const labelDari = (id: string) => TITIK_BERANGKAT.find((t) => t.id === id)?.label ?? id;
 const MODA: Record<string, [string, string]> = {
@@ -44,6 +45,14 @@ async function kirim(url: string, body?: unknown) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || "Terjadi kesalahan. Coba lagi.");
   return j;
+}
+
+function TombolTiket({ teks = "Hubungi Kak Mahdalena", pesan = "Halo Kak Mahdalena, saya peserta Munas KOHATI ingin bertanya soal tiket kepulangan." }) {
+  return (
+    <a className="btn btn--ghost-pink btn--small" href={waTiket(pesan)} target="_blank" rel="noopener noreferrer">
+      {teks}
+    </a>
+  );
 }
 
 function TombolUmar({ teks = "Hubungi Umar", pesan = "Halo Kak Umar, saya peserta Munas KOHATI ingin bertanya soal tiket kepulangan." }) {
@@ -211,9 +220,9 @@ function FormTiket({ awal, akun, selesai, batal }: { awal: Tiket | null; akun: A
 
       {f.dari === "lainnya" && (
         <div className="pl-info">
-          Untuk pilihan lain, tuliskan rencana kepulanganmu di catatan, lalu konfirmasi langsung ke Umar.
+          Untuk pilihan lain, tuliskan rencana kepulanganmu di catatan, lalu konfirmasi langsung ke Kak Mahdalena (PIC tiket kepulangan).
           <div style={{ marginTop: 10 }}>
-            <TombolUmar pesan={`Halo Kak Umar, saya ${akun.nama} (${akun.cabang}) ingin konfirmasi kepulangan dengan moda lain.`} />
+            <TombolTiket pesan={`Halo Kak Mahdalena, saya ${akun.nama} (${akun.cabang}) ingin konfirmasi kepulangan dengan moda lain.`} />
           </div>
         </div>
       )}
@@ -758,13 +767,23 @@ export default function PulangApp() {
         />
       )}
 
-      <div className="pl-bantuan">
-        <span>
-          <b>Butuh bantuan?</b>
-          <br />
-          Kendala akun, tiket, atau perubahan rencana.
-        </span>
-        <TombolUmar pesan={`Halo Kak Umar, saya ${akun.nama} (${akun.cabang}) ingin bertanya soal tiket kepulangan.`} />
+      <div className="pl-bantuan pl-bantuan--dua">
+        <div>
+          <span>
+            <b>Soal tiket kepulangan</b>
+            <br />
+            Jadwal, rute, atau perubahan rencana pulang.
+          </span>
+          <TombolTiket pesan={`Halo Kak Mahdalena, saya ${akun.nama} (${akun.cabang}) ingin bertanya soal tiket kepulangan.`} />
+        </div>
+        <div>
+          <span>
+            <b>Soal akun</b>
+            <br />
+            Lupa PIN, salah nama, atau ganti cabang.
+          </span>
+          <TombolUmar pesan={`Halo Kak Umar, saya ${akun.nama} (${akun.cabang}) ada kendala soal akun.`} />
+        </div>
       </div>
     </div>
   );

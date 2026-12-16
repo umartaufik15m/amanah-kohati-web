@@ -395,7 +395,8 @@ export const TITIK_BERANGKAT = [
   { id: "lainnya", label: "Lainnya" },
 ] as const;
 
-export const KONTAK_UMAR = { nama: "Umar", wa: "6285156761529", tampil: "0851-5676-1529" };
+export const KONTAK_UMAR = { nama: "Umar", wa: "6285156761529", tampil: "0851-5676-1529" }; // urusan akun
+export const KONTAK_TIKET = { nama: "Mahdalena", wa: "6282389051878", tampil: "0823-8905-1878" }; // PIC tiket kepulangan
 
 export const GELAR = ["Nn", "Ny", "Tn"] as const;
 

@@ -375,7 +375,7 @@ export function validasiTiket(b: Record<string, unknown>) {
 
 export async function simpanTiket(wa: string, d: { dari: string; tujuan: string; tanggal: string; namaKtp: string; gelar: string; nik: string; catatan: string }) {
   const lama = await getTiket(wa);
-  if (lama && !BISA_DIUBAH.includes(lama.status)) return { galat: `Tiket sudah berstatus "${lama.status}" dan tidak bisa diubah. Hubungi Umar.` };
+  if (lama && !BISA_DIUBAH.includes(lama.status)) return { galat: `Tiket sudah berstatus "${lama.status}" dan tidak bisa diubah. Hubungi Kak Mahdalena (PIC tiket kepulangan).` };
   const now = new Date().toISOString();
   const t: Tiket = { ...d, nik: enkripNik(d.nik), status: "Terdaftar", dibuat: lama?.dibuat ?? now, diperbarui: now };
   await redis([["HSET", K_TIKET, wa, JSON.stringify(t)]]);
