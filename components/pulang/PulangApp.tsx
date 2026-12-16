@@ -21,6 +21,8 @@ type Tiket = {
   tanggalTetap?: string;
   jam?: string;
   nomorPerjalanan?: string;
+  modaTetap?: string;
+  tujuanTetap?: string;
   catatanAdmin?: string;
   bisaUbah: boolean;
 };
@@ -300,19 +302,35 @@ function Status({ t }: { t: Tiket }) {
         </ol>
       )}
       <dl className="pl-dl">
-        <dt>Moda</dt>
+        <dt>Moda diajukan</dt>
         <dd>{MODA[t.dari]?.[0] ?? labelDari(t.dari)}</dd>
         <dt>Berangkat dari</dt>
         <dd>{MODA[t.dari]?.[1] ?? labelDari(t.dari)}</dd>
-        <dt>Tujuan</dt>
+        <dt>Tujuan diajukan</dt>
         <dd>{t.tujuan || "—"}</dd>
         <dt>Tanggal diajukan</dt>
         <dd>{tgl(t.tanggal)}</dd>
       </dl>
 
       <h3 className="pl-h3">Jadwal dari panitia</h3>
-      {t.tanggalTetap || t.jam || t.maskapai || t.kodeBooking || t.nomorPerjalanan || t.jadwal ? (
+      {t.modaTetap || t.tujuanTetap || t.tanggalTetap || t.jam || t.maskapai || t.kodeBooking || t.nomorPerjalanan || t.jadwal ? (
         <dl className="pl-dl pl-dl--tetap">
+          {(t.modaTetap && t.modaTetap !== t.dari) || t.tujuanTetap ? (
+            <>
+              <dt>Moda</dt>
+              <dd>
+                {MODA[t.modaTetap || t.dari]?.[0] ?? labelDari(t.modaTetap || t.dari)}
+                {t.modaTetap && t.modaTetap !== t.dari && <span className="pl-ganti">Berubah dari pengajuan</span>}
+              </dd>
+              <dt>Berangkat dari</dt>
+              <dd>{MODA[t.modaTetap || t.dari]?.[1] ?? labelDari(t.modaTetap || t.dari)}</dd>
+              <dt>Tujuan</dt>
+              <dd>
+                {t.tujuanTetap || t.tujuan || "—"}
+                {t.tujuanTetap && t.tujuanTetap !== t.tujuan && <span className="pl-ganti">Berubah dari pengajuan</span>}
+              </dd>
+            </>
+          ) : null}
           <dt>Tanggal pulang</dt>
           <dd>{t.tanggalTetap ? tgl(t.tanggalTetap) : "Belum ditetapkan"}</dd>
           {t.jam && (

@@ -19,6 +19,8 @@ type Tiket = {
   tanggalTetap?: string;
   jam?: string;
   nomorPerjalanan?: string;
+  modaTetap?: string;
+  tujuanTetap?: string;
   catatanAdmin?: string;
 };
 type Baris = { wa: string; nama: string; badko: string; cabang: string; status: string; penginapan: string; kamar: string; dibuat: string; tiket: Tiket | null };
@@ -26,6 +28,8 @@ type Baris = { wa: string; nama: string; badko: string; cabang: string; status: 
 const dariSingkat = (id: string) => ({ pesawat: "Radin Inten", kapal: "Bakauheni", bus: "Rajabasa", travel: "Travel", lainnya: "Lainnya" })[id] ?? id;
 const tglPendek = (d: string) => (d ? new Date(d + "T00:00:00+07:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : "-");
 const tglEfektif = (t: Tiket | null) => t?.tanggalTetap || t?.tanggal || "";
+const modaEf = (t: Tiket | null) => t?.modaTetap || t?.dari || "";
+const tujuanEf = (t: Tiket | null) => t?.tujuanTetap || t?.tujuan || "";
 const waTampil = (w: string) => "0" + w.slice(2);
 
 async function post(body: unknown) {
@@ -58,7 +62,7 @@ export default function AdminPulang() {
   const [log, setLog] = useState<string[]>([]);
   const [f, setF] = useState(F_KOSONG);
   const [pilih, setPilih] = useState<Set<string>>(new Set());
-  const [ubah, setUbah] = useState({ status: "", tanggalTetap: "", jam: "", maskapai: "", nomorPerjalanan: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" });
+  const [ubah, setUbah] = useState({ status: "", modaTetap: "", tujuanTetap: "", tanggalTetap: "", jam: "", maskapai: "", nomorPerjalanan: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" });
   const [pesan, setPesan] = useState("");
   const [urut, setUrut] = useState<"tanggal" | "nama" | "cabang" | "baru">("tanggal");
   const [info, setInfo] = useState({ aktif: true, judul: "", teks: "" });
@@ -89,14 +93,14 @@ export default function AdminPulang() {
     const q = f.q.toLowerCase();
     return data.filter((r) => {
       const t = r.tiket;
-      if (q && !`${r.nama} ${r.wa} ${waTampil(r.wa)} ${r.cabang} ${t?.namaKtp ?? ""} ${t?.tujuan ?? ""} ${t?.kodeBooking ?? ""}`.toLowerCase().includes(q)) return false;
+      if (q && !`${r.nama} ${r.wa} ${waTampil(r.wa)} ${r.cabang} ${t?.namaKtp ?? ""} ${t?.tujuan ?? ""} ${t?.tujuanTetap ?? ""} ${t?.kodeBooking ?? ""}`.toLowerCase().includes(q)) return false;
       if (f.peserta && r.status !== f.peserta) return false;
       if (f.badko && r.badko !== f.badko) return false;
       if (f.cabang && r.cabang !== f.cabang) return false;
       if (f.penginapan && (f.penginapan === PENGINAPAN_LAIN ? !r.penginapan.startsWith(PENGINAPAN_LAIN) : r.penginapan !== f.penginapan)) return false;
       if (f.catatan && !t?.catatan) return false;
-      if (f.dari && t?.dari !== f.dari) return false;
-      if (f.tujuan && !(t?.tujuan ?? "").toLowerCase().includes(f.tujuan.toLowerCase())) return false;
+      if (f.dari && modaEf(t) !== f.dari) return false;
+      if (f.tujuan && !tujuanEf(t).toLowerCase().includes(f.tujuan.toLowerCase())) return false;
       if (f.tanggal && tglEfektif(t) !== f.tanggal) return false;
       return true;
     });
@@ -105,7 +109,7 @@ export default function AdminPulang() {
   const tampil = useMemo(() => {
     const out = dasar.filter((r) => (f.status === "__belum" ? !r.tiket : f.status === "__proses" ? r.tiket?.status === "Diproses" || r.tiket?.status === "Terverifikasi" : f.status === "__terbit" ? r.tiket?.status === "Tiket Terbit" || r.tiket?.status === "Berangkat" : !f.status || r.tiket?.status === f.status));
     const k = (r: Baris) =>
-      urut === "nama" ? r.nama.toLowerCase() : urut === "cabang" ? `${r.badko}|${r.cabang}` : urut === "baru" ? r.dibuat : `${tglEfektif(r.tiket) || "9999"}|${r.tiket?.jam ?? ""}|${r.tiket?.dari ?? ""}|${r.tiket?.tujuan ?? ""}`;
+      urut === "nama" ? r.nama.toLowerCase() : urut === "cabang" ? `${r.badko}|${r.cabang}` : urut === "baru" ? r.dibuat : `${tglEfektif(r.tiket) || "9999"}|${r.tiket?.jam ?? ""}|${modaEf(r.tiket)}|${tujuanEf(r.tiket)}`;
     return out.sort((a, b) => (urut === "baru" ? k(b).localeCompare(k(a)) : k(a).localeCompare(k(b))));
   }, [dasar, f.status, urut]);
 
@@ -125,7 +129,7 @@ export default function AdminPulang() {
       if (!t || t.status === "Ditolak" || t.status === "Batal") continue;
       const k = tglEfektif(t);
       const v = m.get(k) ?? { pesawat: 0, kapal: 0, bus: 0, travel: 0, lainnya: 0, total: 0 };
-      v[t.dari] = (v[t.dari] ?? 0) + 1;
+      v[modaEf(t)] = (v[modaEf(t)] ?? 0) + 1;
       v.total++;
       m.set(k, v);
     }
@@ -157,7 +161,7 @@ export default function AdminPulang() {
       cabang.add(r.cabang);
       peserta[r.status] = (peserta[r.status] ?? 0) + 1;
       if (!r.tiket) moda.belum++;
-      else if (r.tiket.status !== "Ditolak" && r.tiket.status !== "Batal") moda[r.tiket.dari] = (moda[r.tiket.dari] ?? 0) + 1;
+      else if (r.tiket.status !== "Ditolak" && r.tiket.status !== "Batal") moda[modaEf(r.tiket)] = (moda[modaEf(r.tiket)] ?? 0) + 1;
     }
     return { badko: badko.size, cabang: cabang.size, peserta, moda };
   }, [data]);
@@ -180,7 +184,7 @@ export default function AdminPulang() {
     if (!confirm(`Terapkan perubahan ke ${was.length} peserta?`)) return;
     const j = await post({ aksi: "ubah", was, ubah: isi });
     setPesan(`${j.n} tiket diperbarui.`);
-    setUbah({ status: "", tanggalTetap: "", jam: "", maskapai: "", nomorPerjalanan: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" });
+    setUbah({ status: "", modaTetap: "", tujuanTetap: "", tanggalTetap: "", jam: "", maskapai: "", nomorPerjalanan: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" });
     muat();
   }
 
@@ -189,10 +193,10 @@ export default function AdminPulang() {
     if (!was.length) return;
     if (!confirm(`Unduh ${was.length} data LENGKAP dengan NIK?\nKirim hanya ke kontak resmi maskapai, jangan ke grup WA.`)) return;
     const j = await post({ aksi: "ekspor", was });
-    const rows: (string | number)[][] = [["No", "Sapaan", "Nama sesuai KTP", "NIK", "No WA", "Moda", "Tujuan", "Tanggal diajukan", "Tanggal pulang (ditetapkan)", "Jam (WIB)", "Cabang", "Badko", "Status peserta", "Penginapan", "Kamar", "Status tiket", "Maskapai/armada", "No. perjalanan", "Kode booking", "Keterangan", "Catatan peserta"]];
+    const rows: (string | number)[][] = [["No", "Sapaan", "Nama sesuai KTP", "NIK", "No WA", "Moda diajukan", "Tujuan diajukan", "Moda ditetapkan", "Tujuan ditetapkan", "Tanggal diajukan", "Tanggal pulang (ditetapkan)", "Jam (WIB)", "Cabang", "Badko", "Status peserta", "Penginapan", "Kamar", "Status tiket", "Maskapai/armada", "No. perjalanan", "Kode booking", "Keterangan", "Catatan peserta"]];
     (j.data as Baris[]).forEach((r, i) => {
       const t = r.tiket;
-      rows.push([i + 1, t?.gelar ?? "", t?.namaKtp ?? r.nama, teks(t?.nik ?? ""), teks(waTampil(r.wa)), t ? dariSingkat(t.dari) : "", t?.tujuan ?? "", t?.tanggal ?? "", t?.tanggalTetap ?? "", t?.jam ?? "", r.cabang, r.badko, r.status, r.penginapan, r.kamar, t?.status ?? "Belum isi", t?.maskapai ?? "", t?.nomorPerjalanan ?? "", t?.kodeBooking ?? "", t?.jadwal ?? "", t?.catatan ?? ""]);
+      rows.push([i + 1, t?.gelar ?? "", t?.namaKtp ?? r.nama, teks(t?.nik ?? ""), teks(waTampil(r.wa)), t ? dariSingkat(t.dari) : "", t?.tujuan ?? "", t?.modaTetap ? dariSingkat(t.modaTetap) : "", t?.tujuanTetap ?? "", t?.tanggal ?? "", t?.tanggalTetap ?? "", t?.jam ?? "", r.cabang, r.badko, r.status, r.penginapan, r.kamar, t?.status ?? "Belum isi", t?.maskapai ?? "", t?.nomorPerjalanan ?? "", t?.kodeBooking ?? "", t?.jadwal ?? "", t?.catatan ?? ""]);
     });
     unduh(`manifest-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
     muat();
@@ -200,10 +204,10 @@ export default function AdminPulang() {
 
   function eksporTanpaNik() {
     const pilihSet = new Set(target());
-    const rows: (string | number)[][] = [["No", "Nama", "No WA", "Cabang", "Badko", "Status peserta", "Penginapan", "Kamar", "Moda", "Tujuan", "Tanggal diajukan", "Tanggal pulang (ditetapkan)", "Jam (WIB)", "Status tiket", "Maskapai/armada", "No. perjalanan", "Kode booking"]];
+    const rows: (string | number)[][] = [["No", "Nama", "No WA", "Cabang", "Badko", "Status peserta", "Penginapan", "Kamar", "Moda diajukan", "Tujuan diajukan", "Moda ditetapkan", "Tujuan ditetapkan", "Tanggal diajukan", "Tanggal pulang (ditetapkan)", "Jam (WIB)", "Status tiket", "Maskapai/armada", "No. perjalanan", "Kode booking"]];
     data
       .filter((r) => pilihSet.has(r.wa))
-      .forEach((r, i) => rows.push([i + 1, r.nama, teks(waTampil(r.wa)), r.cabang, r.badko, r.status, r.penginapan, r.kamar, r.tiket ? dariSingkat(r.tiket.dari) : "", r.tiket?.tujuan ?? "", r.tiket?.tanggal ?? "", r.tiket?.tanggalTetap ?? "", r.tiket?.jam ?? "", r.tiket?.status ?? "Belum isi", r.tiket?.maskapai ?? "", r.tiket?.nomorPerjalanan ?? "", r.tiket?.kodeBooking ?? ""]));
+      .forEach((r, i) => rows.push([i + 1, r.nama, teks(waTampil(r.wa)), r.cabang, r.badko, r.status, r.penginapan, r.kamar, r.tiket ? dariSingkat(r.tiket.dari) : "", r.tiket?.tujuan ?? "", r.tiket?.modaTetap ? dariSingkat(r.tiket.modaTetap) : "", r.tiket?.tujuanTetap ?? "", r.tiket?.tanggal ?? "", r.tiket?.tanggalTetap ?? "", r.tiket?.jam ?? "", r.tiket?.status ?? "Belum isi", r.tiket?.maskapai ?? "", r.tiket?.nomorPerjalanan ?? "", r.tiket?.kodeBooking ?? ""]));
     unduh(`rekap-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   }
 
@@ -242,7 +246,7 @@ export default function AdminPulang() {
       `${new Set(baris.map((r) => r.badko)).size} badko`,
       `${new Set(baris.map((r) => r.cabang)).size} cabang`,
       ...STATUS_PESERTA.map((st) => `${st} ${hit((r) => r.status === st)}`),
-      ...TITIK_BERANGKAT.map((t) => `${moda(t.id)} ${hit((r) => r.tiket?.dari === t.id)}`),
+      ...TITIK_BERANGKAT.map((t) => `${moda(t.id)} ${hit((r) => !!r.tiket && modaEf(r.tiket) === t.id)}`),
       `Belum isi ${hit((r) => !r.tiket)}`,
     ];
     doc.setTextColor(30);
@@ -259,8 +263,8 @@ export default function AdminPulang() {
           waTampil(r.wa),
           `${r.cabang.replace(/^Kohati (HMI )?Cabang /, "")}\n${r.badko.replace(/^Kohati Badko /, "Badko ")}`,
           r.status,
-          t ? moda(t.dari) : "-",
-          t?.tujuan ?? "-",
+          t ? (t.modaTetap && t.modaTetap !== t.dari ? `${moda(t.modaTetap)}\n(diajukan ${moda(t.dari)})` : moda(t.dari)) : "-",
+          t ? tujuanEf(t) || "-" : "-",
           tg(t?.tanggal),
           t?.tanggalTetap ? `${tg(t.tanggalTetap)}${t.jam ? `\n${t.jam.replace(":", ".")} WIB` : ""}` : "",
           t?.status ?? "Belum isi",
@@ -696,10 +700,23 @@ export default function AdminPulang() {
                       <td>
                         {r.tiket ? (
                           <div className="pd-orang">
-                            <b className="pd-norm">
-                              {dariSingkat(r.tiket.dari)} → {r.tiket.tujuan || "-"}
-                            </b>
-                            <span>Diajukan {tglPendek(r.tiket.tanggal)}</span>
+                            {r.tiket.modaTetap || r.tiket.tujuanTetap ? (
+                              <>
+                                <b className="pd-norm">
+                                  {dariSingkat(modaEf(r.tiket))} → {tujuanEf(r.tiket) || "-"}
+                                </b>
+                                <span className="pd-ganti">
+                                  Diajukan: {dariSingkat(r.tiket.dari)} → {r.tiket.tujuan || "-"}, {tglPendek(r.tiket.tanggal)}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <b className="pd-norm">
+                                  {dariSingkat(r.tiket.dari)} → {r.tiket.tujuan || "-"}
+                                </b>
+                                <span>Diajukan {tglPendek(r.tiket.tanggal)}</span>
+                              </>
+                            )}
                             {r.tiket.tanggalTetap ? (
                               <span className="pd-tetap">
                                 ✓ Pulang {tglPendek(r.tiket.tanggalTetap)}
@@ -763,6 +780,21 @@ export default function AdminPulang() {
                     <option key={s}>{s}</option>
                   ))}
                 </select>
+                <label className="pd-lbl">
+                  Moda ditetapkan
+                  <select value={ubah.modaTetap} onChange={(e) => setUbah((v) => ({ ...v, modaTetap: e.target.value }))}>
+                    <option value="">Sesuai pengajuan</option>
+                    {TITIK_BERANGKAT.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="pd-lbl">
+                  Tujuan ditetapkan
+                  <input placeholder="Kosongkan jika sama" value={ubah.tujuanTetap} onChange={(e) => setUbah((v) => ({ ...v, tujuanTetap: e.target.value }))} />
+                </label>
                 <label className="pd-lbl">
                   Tanggal pulang
                   <input type="date" value={ubah.tanggalTetap} onChange={(e) => setUbah((v) => ({ ...v, tanggalTetap: e.target.value }))} />
