@@ -18,6 +18,9 @@ type Tiket = {
   maskapai?: string;
   kodeBooking?: string;
   jadwal?: string;
+  tanggalTetap?: string;
+  jam?: string;
+  nomorPerjalanan?: string;
   catatanAdmin?: string;
   bisaUbah: boolean;
 };
@@ -26,6 +29,12 @@ const ALUR = ["Terdaftar", "Terverifikasi", "Diproses", "Tiket Terbit", "Berangk
 const waUmar = (pesan: string) => `https://wa.me/${KONTAK_UMAR.wa}?text=${encodeURIComponent(pesan)}`;
 const tgl = (d: string) => (d ? new Date(d + "T00:00:00+07:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "-");
 const labelDari = (id: string) => TITIK_BERANGKAT.find((t) => t.id === id)?.label ?? id;
+const MODA: Record<string, [string, string]> = {
+  pesawat: ["Pesawat", "Bandara Radin Inten II"],
+  kapal: ["Kapal", "Pelabuhan Bakauheni"],
+  bus: ["Bus", "Terminal Rajabasa"],
+  lainnya: ["Lainnya", "Dikoordinasikan dengan panitia"],
+};
 
 async function kirim(url: string, body?: unknown) {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
@@ -290,35 +299,63 @@ function Status({ t }: { t: Tiket }) {
         </ol>
       )}
       <dl className="pl-dl">
-        <dt>Rute</dt>
-        <dd>
-          {labelDari(t.dari)}
-          {t.tujuan && <> → {t.tujuan}</>}
-        </dd>
-        <dt>Tanggal</dt>
+        <dt>Moda</dt>
+        <dd>{MODA[t.dari]?.[0] ?? labelDari(t.dari)}</dd>
+        <dt>Berangkat dari</dt>
+        <dd>{MODA[t.dari]?.[1] ?? labelDari(t.dari)}</dd>
+        <dt>Tujuan</dt>
+        <dd>{t.tujuan || "—"}</dd>
+        <dt>Tanggal diajukan</dt>
         <dd>{tgl(t.tanggal)}</dd>
+      </dl>
+
+      <h3 className="pl-h3">Jadwal dari panitia</h3>
+      {t.tanggalTetap || t.jam || t.maskapai || t.kodeBooking || t.nomorPerjalanan || t.jadwal ? (
+        <dl className="pl-dl pl-dl--tetap">
+          <dt>Tanggal pulang</dt>
+          <dd>{t.tanggalTetap ? tgl(t.tanggalTetap) : "Belum ditetapkan"}</dd>
+          {t.jam && (
+            <>
+              <dt>Jam berangkat</dt>
+              <dd>{t.jam.replace(":", ".")} WIB</dd>
+            </>
+          )}
+          {t.maskapai && (
+            <>
+              <dt>Maskapai / armada</dt>
+              <dd>{t.maskapai}</dd>
+            </>
+          )}
+          {t.nomorPerjalanan && (
+            <>
+              <dt>No. penerbangan / kapal / bus</dt>
+              <dd>{t.nomorPerjalanan}</dd>
+            </>
+          )}
+          {t.kodeBooking && (
+            <>
+              <dt>Kode booking</dt>
+              <dd className="pl-kode">{t.kodeBooking}</dd>
+            </>
+          )}
+          {t.jadwal && (
+            <>
+              <dt>Keterangan</dt>
+              <dd>{t.jadwal}</dd>
+            </>
+          )}
+        </dl>
+      ) : (
+        <p className="pl-muted">Tanggal dan jam pulang belum ditetapkan. Akan muncul di sini setelah panitia memprosesnya.</p>
+      )}
+
+      <dl className="pl-dl">
         <dt>Penumpang</dt>
         <dd>
-          {t.gelar} {t.namaKtp} · NIK {t.nik || "—"}
+          {t.gelar} {t.namaKtp}
         </dd>
-        {t.maskapai && (
-          <>
-            <dt>Maskapai / armada</dt>
-            <dd>{t.maskapai}</dd>
-          </>
-        )}
-        {t.jadwal && (
-          <>
-            <dt>Jadwal</dt>
-            <dd>{t.jadwal}</dd>
-          </>
-        )}
-        {t.kodeBooking && (
-          <>
-            <dt>Kode booking</dt>
-            <dd className="pl-kode">{t.kodeBooking}</dd>
-          </>
-        )}
+        <dt>NIK</dt>
+        <dd>{t.nik || "—"}</dd>
         {t.catatanAdmin && (
           <>
             <dt>Info dari panitia</dt>

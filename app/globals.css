@@ -973,3 +973,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .pd-tools__r { width: 100%; }
   .pd-tools__r > * { flex: 1 1 auto; }
 }
+.pd-tetap { color: #2f6b2b !important; font-weight: 600; }
+.pd-belumtetap { color: #9a7a00 !important; }
+.pd-lbl { display: grid; gap: 2px; font-size: 11px; color: #cfe6c4; flex: 0 1 150px; }
+.pd-lbl input { width: 100%; }
+.pl-h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #7b867f; margin: 6px 0 -4px; }
+.pl .pl-dl--tetap { background: #eef7ea; }
+.pd-massal__f { align-items: flex-end; } .pd-massal__f input, .pd-massal__f select { height: 38px; }

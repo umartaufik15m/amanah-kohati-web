@@ -121,7 +121,10 @@ export type Tiket = {
   alasan?: string;
   maskapai?: string;
   kodeBooking?: string;
-  jadwal?: string; // contoh "14 Des 2026 · 09.40 · GA 123"
+  jadwal?: string; // lama, teks bebas
+  tanggalTetap?: string; // YYYY-MM-DD, ditetapkan admin
+  jam?: string; // HH:MM WIB, ditetapkan admin
+  nomorPerjalanan?: string; // no. penerbangan / kapal / bus
   catatanAdmin?: string;
   dibuat: string;
   diperbarui: string;
@@ -416,7 +419,7 @@ export async function semuaData(nikLengkap = false): Promise<Baris[]> {
   return out.sort((x, y) => x.dibuat.localeCompare(y.dibuat));
 }
 
-export async function ubahMassal(was: string[], ubah: { status?: string; alasan?: string; maskapai?: string; kodeBooking?: string; jadwal?: string; catatanAdmin?: string }) {
+export async function ubahMassal(was: string[], ubah: { status?: string; alasan?: string; maskapai?: string; kodeBooking?: string; jadwal?: string; catatanAdmin?: string; tanggalTetap?: string; jam?: string; nomorPerjalanan?: string }) {
   if (ubah.status && !(STATUS_TIKET as readonly string[]).includes(ubah.status)) return 0;
   const raws = await redis(was.map((w) => ["HGET", K_TIKET, w]));
   const now = new Date().toISOString();
@@ -425,9 +428,11 @@ export async function ubahMassal(was: string[], ubah: { status?: string; alasan?
     if (!raw) return;
     const t = JSON.parse(String(raw)) as Tiket;
     if (ubah.status) t.status = ubah.status as StatusTiket;
-    for (const k of ["alasan", "maskapai", "kodeBooking", "jadwal", "catatanAdmin"] as const) {
+    for (const k of ["alasan", "maskapai", "kodeBooking", "jadwal", "catatanAdmin", "nomorPerjalanan"] as const) {
       if (ubah[k] !== undefined) t[k] = bersih(ubah[k], 200) || undefined;
     }
+    if (ubah.tanggalTetap !== undefined) t.tanggalTetap = /^\d{4}-\d{2}-\d{2}$/.test(ubah.tanggalTetap) ? ubah.tanggalTetap : undefined;
+    if (ubah.jam !== undefined) t.jam = /^\d{2}:\d{2}$/.test(ubah.jam) ? ubah.jam : undefined;
     t.diperbarui = now;
     cmds.push(["HSET", K_TIKET, was[i], JSON.stringify(t)]);
   });
