@@ -23,7 +23,7 @@ type Tiket = {
 };
 type Baris = { wa: string; nama: string; badko: string; cabang: string; status: string; penginapan: string; kamar: string; dibuat: string; tiket: Tiket | null };
 
-const dariSingkat = (id: string) => ({ pesawat: "Radin Inten", kapal: "Bakauheni", bus: "Rajabasa", lainnya: "Lainnya" })[id] ?? id;
+const dariSingkat = (id: string) => ({ pesawat: "Radin Inten", kapal: "Bakauheni", bus: "Rajabasa", travel: "Travel", lainnya: "Lainnya" })[id] ?? id;
 const tglPendek = (d: string) => (d ? new Date(d + "T00:00:00+07:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : "-");
 const tglEfektif = (t: Tiket | null) => t?.tanggalTetap || t?.tanggal || "";
 const waTampil = (w: string) => "0" + w.slice(2);
@@ -124,7 +124,7 @@ export default function AdminPulang() {
       const t = r.tiket;
       if (!t || t.status === "Ditolak" || t.status === "Batal") continue;
       const k = tglEfektif(t);
-      const v = m.get(k) ?? { pesawat: 0, kapal: 0, bus: 0, lainnya: 0, total: 0 };
+      const v = m.get(k) ?? { pesawat: 0, kapal: 0, bus: 0, travel: 0, lainnya: 0, total: 0 };
       v[t.dari] = (v[t.dari] ?? 0) + 1;
       v.total++;
       m.set(k, v);
@@ -362,6 +362,7 @@ export default function AdminPulang() {
                       <th>✈ Pesawat</th>
                       <th>⛴ Kapal</th>
                       <th>🚌 Bus</th>
+                      <th>🚐 Travel</th>
                       <th>Lainnya</th>
                       <th>Total</th>
                     </tr>
@@ -375,6 +376,7 @@ export default function AdminPulang() {
                         <td>{v.pesawat || "–"}</td>
                         <td>{v.kapal || "–"}</td>
                         <td>{v.bus || "–"}</td>
+                        <td>{v.travel || "–"}</td>
                         <td>{v.lainnya || "–"}</td>
                         <td>
                           <b>{v.total}</b>

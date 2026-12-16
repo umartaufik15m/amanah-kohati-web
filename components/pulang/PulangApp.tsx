@@ -33,6 +33,7 @@ const MODA: Record<string, [string, string]> = {
   pesawat: ["Pesawat", "Bandara Radin Inten II"],
   kapal: ["Kapal", "Pelabuhan Bakauheni"],
   bus: ["Bus", "Terminal Rajabasa"],
+  travel: ["Travel", "Dijemput di penginapan"],
   lainnya: ["Lainnya", "Dikoordinasikan dengan panitia"],
 };
 
@@ -221,10 +222,10 @@ function FormTiket({ awal, akun, selesai, batal }: { awal: Tiket | null; akun: A
           <Cari opsi={opsiBandara} value={f.tujuan} onChange={(v) => setF((x) => ({ ...x, tujuan: v }))} placeholder="Ketik kota atau nama bandara, mis. Makassar" />
         </label>
       )}
-      {(f.dari === "kapal" || f.dari === "bus") && (
+      {(f.dari === "kapal" || f.dari === "bus" || f.dari === "travel") && (
         <label>
           Kota tujuan
-          <input value={f.tujuan} onChange={set("tujuan")} placeholder={f.dari === "kapal" ? "mis. Merak, lalu lanjut ke Bandung" : "mis. Palembang"} required maxLength={120} />
+          <input value={f.tujuan} onChange={set("tujuan")} placeholder={f.dari === "kapal" ? "mis. Merak, lalu lanjut ke Bandung" : f.dari === "travel" ? "mis. Palembang (sebutkan kota/alamat tujuan)" : "mis. Palembang"} required maxLength={120} />
         </label>
       )}
 

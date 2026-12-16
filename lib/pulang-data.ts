@@ -391,6 +391,7 @@ export const TITIK_BERANGKAT = [
   { id: "pesawat", label: "Bandara Radin Inten II (Pesawat)" },
   { id: "kapal", label: "Pelabuhan Bakauheni (Kapal)" },
   { id: "bus", label: "Terminal Rajabasa (Bus)" },
+  { id: "travel", label: "Travel (dijemput di penginapan)" },
   { id: "lainnya", label: "Lainnya" },
 ] as const;
 
