@@ -56,6 +56,7 @@ export default function AdminPulang() {
   const [pilih, setPilih] = useState<Set<string>>(new Set());
   const [ubah, setUbah] = useState({ status: "", maskapai: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" });
   const [pesan, setPesan] = useState("");
+  const [urut, setUrut] = useState<"tanggal" | "nama" | "cabang" | "baru">("tanggal");
   const [info, setInfo] = useState({ aktif: true, judul: "", teks: "" });
 
   async function muat() {
@@ -80,24 +81,52 @@ export default function AdminPulang() {
   }, []);
 
 
-  const tampil = useMemo(() => {
+  const dasar = useMemo(() => {
     const q = f.q.toLowerCase();
     return data.filter((r) => {
       const t = r.tiket;
-      if (q && !`${r.nama} ${r.wa} ${r.cabang} ${t?.namaKtp ?? ""} ${t?.tujuan ?? ""}`.toLowerCase().includes(q)) return false;
+      if (q && !`${r.nama} ${r.wa} ${waTampil(r.wa)} ${r.cabang} ${t?.namaKtp ?? ""} ${t?.tujuan ?? ""} ${t?.kodeBooking ?? ""}`.toLowerCase().includes(q)) return false;
       if (f.peserta && r.status !== f.peserta) return false;
       if (f.badko && r.badko !== f.badko) return false;
       if (f.cabang && r.cabang !== f.cabang) return false;
       if (f.penginapan && (f.penginapan === PENGINAPAN_LAIN ? !r.penginapan.startsWith(PENGINAPAN_LAIN) : r.penginapan !== f.penginapan)) return false;
       if (f.catatan && !t?.catatan) return false;
-      if (f.status === "__belum") return !t;
-      if (f.status && t?.status !== f.status) return false;
       if (f.dari && t?.dari !== f.dari) return false;
       if (f.tujuan && !(t?.tujuan ?? "").toLowerCase().includes(f.tujuan.toLowerCase())) return false;
       if (f.tanggal && t?.tanggal !== f.tanggal) return false;
       return true;
     });
   }, [data, f]);
+
+  const tampil = useMemo(() => {
+    const out = dasar.filter((r) => (f.status === "__belum" ? !r.tiket : f.status === "__proses" ? r.tiket?.status === "Diproses" || r.tiket?.status === "Terverifikasi" : f.status === "__terbit" ? r.tiket?.status === "Tiket Terbit" || r.tiket?.status === "Berangkat" : !f.status || r.tiket?.status === f.status));
+    const k = (r: Baris) =>
+      urut === "nama" ? r.nama.toLowerCase() : urut === "cabang" ? `${r.badko}|${r.cabang}` : urut === "baru" ? r.dibuat : `${r.tiket?.tanggal || "9999"}|${r.tiket?.dari ?? ""}|${r.tiket?.tujuan ?? ""}`;
+    return out.sort((a, b) => (urut === "baru" ? k(b).localeCompare(k(a)) : k(a).localeCompare(k(b))));
+  }, [dasar, f.status, urut]);
+
+  const hitStatus = useMemo(() => {
+    const c: Record<string, number> = { semua: dasar.length, __belum: 0 };
+    for (const r of dasar) {
+      if (r.tiket) c[r.tiket.status] = (c[r.tiket.status] ?? 0) + 1;
+      else c.__belum++;
+    }
+    return c;
+  }, [dasar]);
+
+  const perTanggal = useMemo(() => {
+    const m = new Map<string, Record<string, number>>();
+    for (const r of dasar) {
+      const t = r.tiket;
+      if (!t || t.status === "Ditolak" || t.status === "Batal") continue;
+      const k = t.tanggal || "";
+      const v = m.get(k) ?? { pesawat: 0, kapal: 0, bus: 0, lainnya: 0, total: 0 };
+      v[t.dari] = (v[t.dari] ?? 0) + 1;
+      v.total++;
+      m.set(k, v);
+    }
+    return [...m.entries()].sort((a, b) => (a[0] || "9").localeCompare(b[0] || "9"));
+  }, [dasar]);
 
   const opsi = useMemo(() => {
     const hitung = (ambil: (r: Baris) => string | undefined, sumber: Baris[]) => {
@@ -231,82 +260,139 @@ export default function AdminPulang() {
     muat();
   }
 
+  const TAB: [string, string][] = [
+    ["", "Semua"],
+    ["__belum", "Belum isi"],
+    ["Terdaftar", "Menunggu verifikasi"],
+    ["Terverifikasi", "Terverifikasi"],
+    ["Diproses", "Diproses"],
+    ["Tiket Terbit", "Tiket terbit"],
+    ["Berangkat", "Berangkat"],
+    ["Ditolak", "Ditolak"],
+    ["Batal", "Batal"],
+  ];
+  const nTab = (k: string) => (k === "" ? hitStatus.semua : (hitStatus[k] ?? 0));
+  const persen = (n: number) => (angka.akun ? Math.round((n / angka.akun) * 100) : 0);
+  const KPI = [
+    { k: "", label: "Total peserta", n: angka.akun, sub: `${angka.tiket} sudah isi tiket` },
+    { k: "__belum", label: "Belum isi tiket", n: angka.akun - angka.tiket, sub: `${persen(angka.akun - angka.tiket)}% dari peserta`, warna: "abu" },
+    { k: "Terdaftar", label: "Menunggu verifikasi", n: angka["Terdaftar"] ?? 0, sub: "perlu dicek admin", warna: "kuning" },
+    { k: "__proses", label: "Sedang diproses", n: (angka["Terverifikasi"] ?? 0) + (angka["Diproses"] ?? 0), sub: `${angka["Terverifikasi"] ?? 0} terverifikasi · ${angka["Diproses"] ?? 0} diproses`, warna: "biru" },
+    { k: "__terbit", label: "Tiket terbit", n: (angka["Tiket Terbit"] ?? 0) + (angka["Berangkat"] ?? 0), sub: `${angka["Berangkat"] ?? 0} sudah berangkat`, warna: "hijau" },
+  ];
+  const SEG: [string, number, string][] = [
+    ["Berangkat", angka["Berangkat"] ?? 0, "hijau-tua"],
+    ["Tiket terbit", angka["Tiket Terbit"] ?? 0, "hijau"],
+    ["Diproses", angka["Diproses"] ?? 0, "biru"],
+    ["Terverifikasi", angka["Terverifikasi"] ?? 0, "biru-muda"],
+    ["Menunggu verifikasi", angka["Terdaftar"] ?? 0, "kuning"],
+    ["Ditolak/Batal", (angka["Ditolak"] ?? 0) + (angka["Batal"] ?? 0), "merah"],
+    ["Belum isi", angka.akun - angka.tiket, "abu"],
+  ];
+
   return (
-    <section className="admin__card" id="kepulangan">
-      <div className="admin__head">
-        <h2>Tiket Kepulangan Peserta</h2>
-        <div className="admin__item-actions">
-          <a href="/pulang" target="_blank">
-            Buka halaman ↗
-          </a>
-          <button onClick={muat} disabled={st === "muat"}>
-            {st === "muat" ? "Memuat…" : "Muat ulang"}
-          </button>
-        </div>
-      </div>
+    <div className="pd-body" id="kepulangan">
+      {st === "mati" && <p className="pd-alert">Penyimpanan belum aktif. Hubungkan Upstash for Redis di Vercel (Storage), lalu Redeploy.</p>}
+      {st === "gagal" && <p className="pd-alert pd-alert--err">Gagal memuat data. Coba muat ulang.</p>}
+      {st === "muat" && !data.length && <p className="pd-muted">Memuat data…</p>}
 
-      {st === "mati" && <p className="admin__warn">Penyimpanan belum aktif. Hubungkan Upstash for Redis di Vercel (Storage), lalu Redeploy.</p>}
-      {st === "gagal" && <p className="admin__err">Gagal memuat data.</p>}
-
-      {st === "ok" && (
+      {(st === "ok" || data.length > 0) && (
         <>
-          {!terbuka && <p className="admin__warn">Halaman /pulang masih tersembunyi untuk umum. Untuk membukanya, tambahkan Environment Variable <b>PULANG_AKTIF = 1</b> di Vercel lalu Redeploy. Admin yang sedang login tetap bisa mencoba halamannya.</p>}
-          <div className="stat-tiles">
-            <div>
-              <span>Akun</span>
-              <b>{angka.akun}</b>
-              <small>{angka.akun - angka.tiket} belum isi tiket</small>
+          {!terbuka && <p className="pd-alert">Halaman /pulang masih tersembunyi untuk umum. Tambahkan env <b>PULANG_AKTIF = 1</b> di Vercel lalu Redeploy.</p>}
+
+          <div className="pd-bar">
+            <div className="pd-bar__l">
+              <span className={`pd-dot ${buka ? "is-on" : ""}`} /> Pendaftaran akun {buka ? "dibuka" : "ditutup"}
             </div>
-            <div>
-              <span>Isi tiket</span>
-              <b>{angka.tiket}</b>
-              <small>{angka["Terdaftar"] ?? 0} menunggu verifikasi</small>
-            </div>
-            <div>
-              <span>Diproses</span>
-              <b>{(angka["Terverifikasi"] ?? 0) + (angka["Diproses"] ?? 0)}</b>
-              <small>terverifikasi + diproses</small>
-            </div>
-            <div>
-              <span>Tiket terbit</span>
-              <b>{(angka["Tiket Terbit"] ?? 0) + (angka["Berangkat"] ?? 0)}</b>
-              <small>{angka["Berangkat"] ?? 0} sudah berangkat</small>
+            <div className="pd-bar__r">
+              <a href="/pulang" target="_blank" className="pd-btn pd-btn--ghost">
+                Buka /pulang ↗
+              </a>
+              <button className="pd-btn pd-btn--ghost" onClick={muat} disabled={st === "muat"}>
+                {st === "muat" ? "Memuat…" : "↻ Muat ulang"}
+              </button>
             </div>
           </div>
 
-          <p style={{ marginBottom: 12 }}>
-            Pendaftaran akun: <b>{buka ? "DIBUKA" : "DITUTUP"}</b>{" "}
-            <button
-              onClick={async () => {
-                await post({ aksi: "buka", buka: !buka });
-                muat();
-              }}
-            >
-              {buka ? "Tutup pendaftaran" : "Buka pendaftaran"}
-            </button>
-          </p>
-
-
-          <details style={{ marginBottom: 14 }}>
-            <summary>
-              <b>Pengumuman di akun peserta</b> · {info.aktif ? "tampil" : "dimatikan"}
-            </summary>
-            <div className="plad-info">
-              <label>
-                <input type="checkbox" checked={info.aktif} onChange={(e) => setInfo((v) => ({ ...v, aktif: e.target.checked }))} /> Tampilkan di akun peserta
-              </label>
-              <input value={info.judul} onChange={(e) => setInfo((v) => ({ ...v, judul: e.target.value }))} placeholder="Judul" maxLength={80} />
-              <textarea rows={9} value={info.teks} onChange={(e) => setInfo((v) => ({ ...v, teks: e.target.value }))} placeholder="Isi pengumuman. Pisahkan paragraf dengan baris kosong. **teks** untuk tebal." />
-              <button className="btn btn--small" onClick={simpanInfo}>
-                Simpan pengumuman
+          <section className="pd-kpi">
+            {KPI.map((c) => (
+              <button key={c.label} className={`pd-kpi__c pd-kpi__c--${c.warna ?? "netral"} ${f.status === c.k && c.k !== "" ? "is-on" : ""}`} onClick={() => setF((v) => ({ ...v, status: v.status === c.k ? "" : c.k }))}>
+                <span>{c.label}</span>
+                <b>{c.n}</b>
+                <small>{c.sub}</small>
               </button>
-            </div>
-          </details>
+            ))}
+          </section>
 
-          <div className="plad-filter">
-            <label>
-              Tanggal pulang
-              <select value={f.tanggal} onChange={set("tanggal")}>
+          <section className="pd-card">
+            <div className="pd-card__h">
+              <h2>Progres tiket</h2>
+              <span className="pd-muted">{angka.akun} peserta</span>
+            </div>
+            <div className="pd-prog" role="img" aria-label="Sebaran status tiket">
+              {SEG.filter((x) => x[1] > 0).map(([l, n, w]) => (
+                <span key={l} className={`pd-prog__s pd-w--${w}`} style={{ flexGrow: n }} title={`${l}: ${n}`} />
+              ))}
+            </div>
+            <ul className="pd-legend">
+              {SEG.map(([l, n, w]) => (
+                <li key={l}>
+                  <i className={`pd-w--${w}`} />
+                  {l} <b>{n}</b>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {perTanggal.length > 0 && (
+            <section className="pd-card">
+              <div className="pd-card__h">
+                <h2>Jadwal pulang per tanggal</h2>
+                <span className="pd-muted">tanpa tiket ditolak/batal · klik baris untuk memfilter</span>
+              </div>
+              <div className="pd-scroll">
+                <table className="pd-mini">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>✈ Pesawat</th>
+                      <th>⛴ Kapal</th>
+                      <th>🚌 Bus</th>
+                      <th>Lainnya</th>
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {perTanggal.map(([tgl, v]) => (
+                      <tr key={tgl || "kosong"} className={f.tanggal === tgl && tgl ? "is-on" : ""} onClick={() => setF((x) => ({ ...x, tanggal: x.tanggal === tgl ? "" : tgl }))}>
+                        <td>
+                          <b>{tgl ? new Date(tgl + "T00:00:00+07:00").toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" }) : "Tanpa tanggal"}</b>
+                        </td>
+                        <td>{v.pesawat || "–"}</td>
+                        <td>{v.kapal || "–"}</td>
+                        <td>{v.bus || "–"}</td>
+                        <td>{v.lainnya || "–"}</td>
+                        <td>
+                          <b>{v.total}</b>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          <section className="pd-card pd-card--data">
+            <div className="pd-filter">
+              <label className="pd-cari">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+                <input placeholder="Cari nama, WA, tujuan, kode booking" value={f.q} onChange={set("q")} />
+              </label>
+              <select value={f.tanggal} onChange={set("tanggal")} aria-label="Tanggal pulang">
                 <option value="">Semua tanggal</option>
                 {opsi.tanggal.map(([k, n]) => (
                   <option key={k} value={k}>
@@ -314,10 +400,7 @@ export default function AdminPulang() {
                   </option>
                 ))}
               </select>
-            </label>
-            <label>
-              Badko
-              <select value={f.badko} onChange={(e) => setF((v) => ({ ...v, badko: e.target.value, cabang: "" }))}>
+              <select value={f.badko} onChange={(e) => setF((v) => ({ ...v, badko: e.target.value, cabang: "" }))} aria-label="Badko">
                 <option value="">Semua badko</option>
                 {opsi.badko.map(([k, n]) => (
                   <option key={k} value={k}>
@@ -325,10 +408,7 @@ export default function AdminPulang() {
                   </option>
                 ))}
               </select>
-            </label>
-            <label>
-              Cabang
-              <select value={f.cabang} onChange={set("cabang")}>
+              <select value={f.cabang} onChange={set("cabang")} aria-label="Cabang">
                 <option value="">Semua cabang</option>
                 {opsi.cabang.map(([k, n]) => (
                   <option key={k} value={k}>
@@ -336,188 +416,248 @@ export default function AdminPulang() {
                   </option>
                 ))}
               </select>
-            </label>
-            <label>
-              Cari
-              <input placeholder="Nama / WA / tujuan" value={f.q} onChange={set("q")} />
-            </label>
-          </div>
-          <details className="plad-lain">
-            <summary>Filter lainnya</summary>
-            <div className="plad-tools">
-              <select value={f.status} onChange={set("status")}>
-                <option value="">Semua status tiket</option>
-                <option value="__belum">Belum isi tiket</option>
-                {STATUS_TIKET.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-              <select value={f.dari} onChange={set("dari")}>
-                <option value="">Semua titik berangkat</option>
+              <select value={f.dari} onChange={set("dari")} aria-label="Titik berangkat">
+                <option value="">Semua moda</option>
                 {TITIK_BERANGKAT.map((t) => (
                   <option key={t.id} value={t.id}>
                     {dariSingkat(t.id)}
                   </option>
                 ))}
               </select>
-              <input placeholder="Tujuan (mis. CGK / Makassar)" value={f.tujuan} onChange={set("tujuan")} />
-              <select value={f.peserta} onChange={set("peserta")}>
-                <option value="">Semua status peserta</option>
-                {STATUS_PESERTA.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-              <select value={f.penginapan} onChange={set("penginapan")}>
-                <option value="">Semua penginapan</option>
-                {PENGINAPAN.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-                <option value={PENGINAPAN_LAIN}>Lainnya</option>
-              </select>
-              <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14 }}>
-                <input type="checkbox" checked={!!f.catatan} onChange={(e) => setF((v) => ({ ...v, catatan: e.target.checked ? "1" : "" }))} /> Ada catatan
-              </label>
+              <details className="pd-more">
+                <summary>Filter lain</summary>
+                <div>
+                  <input placeholder="Tujuan (mis. CGK)" value={f.tujuan} onChange={set("tujuan")} />
+                  <select value={f.peserta} onChange={set("peserta")}>
+                    <option value="">Semua status peserta</option>
+                    {STATUS_PESERTA.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                  <select value={f.penginapan} onChange={set("penginapan")}>
+                    <option value="">Semua penginapan</option>
+                    {PENGINAPAN.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                    <option value={PENGINAPAN_LAIN}>Lainnya</option>
+                  </select>
+                  <label>
+                    <input type="checkbox" checked={!!f.catatan} onChange={(e) => setF((v) => ({ ...v, catatan: e.target.checked ? "1" : "" }))} /> Ada catatan peserta
+                  </label>
+                </div>
+              </details>
             </div>
-          </details>
-          {Object.values(f).some(Boolean) && (
-            <p className="plad-aktif">
-              Filter aktif · <button onClick={() => setF(F_KOSONG)}>Reset semua filter</button>
-            </p>
-          )}
 
-          <div className="plad-tools">
-            <span className="admin__muted">
-              {tampil.length} ditampilkan · {pilih.size} dipilih
-            </span>
-            <button onClick={ekspor}>Unduh manifest + NIK ({pilih.size || tampil.length})</button>
-            <button onClick={eksporTanpaNik}>Unduh rekap tanpa NIK</button>
-            {pilih.size > 0 && <button onClick={() => setPilih(new Set())}>Batal pilih</button>}
-            {pilih.size > 0 && <button onClick={hapusPilih}>Hapus akun terpilih</button>}
-          </div>
+            <div className="pd-tabs" role="tablist">
+              {TAB.map(([k, l]) => (
+                <button key={k || "semua"} role="tab" aria-selected={f.status === k} className={f.status === k ? "is-on" : ""} onClick={() => setF((v) => ({ ...v, status: k }))}>
+                  {l} <span>{nTab(k)}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="pd-tools">
+              <span className="pd-muted">
+                <b>{tampil.length}</b> peserta ditampilkan
+                {Object.values(f).some(Boolean) && (
+                  <>
+                    {" · "}
+                    <button className="pd-link" onClick={() => setF(F_KOSONG)}>
+                      Reset filter
+                    </button>
+                  </>
+                )}
+              </span>
+              <div className="pd-tools__r">
+                <select value={urut} onChange={(e) => setUrut(e.target.value as typeof urut)} aria-label="Urutkan">
+                  <option value="tanggal">Urut: tanggal pulang</option>
+                  <option value="nama">Urut: nama</option>
+                  <option value="cabang">Urut: badko & cabang</option>
+                  <option value="baru">Urut: daftar terbaru</option>
+                </select>
+                <button className="pd-btn pd-btn--ghost" onClick={eksporTanpaNik}>
+                  ⬇ Rekap (tanpa NIK)
+                </button>
+                <button className="pd-btn pd-btn--ghost" onClick={ekspor}>
+                  ⬇ Manifest + NIK ({pilih.size || tampil.length})
+                </button>
+              </div>
+            </div>
+
+            {pesan && <p className="pd-ok">{pesan}</p>}
+
+            <div className="pd-scroll pd-scroll--tabel">
+              <table className="pd-tabel">
+                <thead>
+                  <tr>
+                    <th className="pd-cek">
+                      <input type="checkbox" checked={semuaTerpilih} onChange={() => setPilih(semuaTerpilih ? new Set() : new Set(tampil.map((r) => r.wa)))} aria-label="Pilih semua yang ditampilkan" />
+                    </th>
+                    <th>Peserta</th>
+                    <th>Cabang</th>
+                    <th>Perjalanan</th>
+                    <th>Status</th>
+                    <th>Penginapan</th>
+                    <th>NIK</th>
+                    <th aria-label="Aksi" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {tampil.map((r) => (
+                    <tr key={r.wa} className={pilih.has(r.wa) ? "is-pilih" : ""}>
+                      <td className="pd-cek">
+                        <input
+                          type="checkbox"
+                          checked={pilih.has(r.wa)}
+                          onChange={() =>
+                            setPilih((s) => {
+                              const n = new Set(s);
+                              n.has(r.wa) ? n.delete(r.wa) : n.add(r.wa);
+                              return n;
+                            })
+                          }
+                        />
+                      </td>
+                      <td>
+                        <div className="pd-orang">
+                          <b>{r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}`.trim() : r.nama}</b>
+                          <span>
+                            <a href={`https://wa.me/${r.wa}`} target="_blank" rel="noopener noreferrer">
+                              {waTampil(r.wa)}
+                            </a>
+                            <em className="pd-tag">{r.status}</em>
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <div className="pd-orang">
+                          <b className="pd-norm">{r.cabang.replace(/^Kohati (HMI )?Cabang /, "")}</b>
+                          <span>{r.badko.replace(/^Kohati Badko /, "Badko ")}</span>
+                        </div>
+                      </td>
+                      <td>
+                        {r.tiket ? (
+                          <div className="pd-orang">
+                            <b className="pd-norm">
+                              {dariSingkat(r.tiket.dari)} → {r.tiket.tujuan || "-"}
+                            </b>
+                            <span>
+                              <em className="pd-tgl">{tglPendek(r.tiket.tanggal)}</em>
+                              {r.tiket.jadwal && <> · {r.tiket.jadwal}</>}
+                            </span>
+                            {r.tiket.catatan && <div className="pd-catatan">💬 {r.tiket.catatan}</div>}
+                          </div>
+                        ) : (
+                          <span className="pd-muted">Belum isi tiket</span>
+                        )}
+                      </td>
+                      <td>
+                        <span className="plad-badge pd-badge" data-s={r.tiket?.status ?? ""}>
+                          {r.tiket?.status ?? "Belum isi"}
+                        </span>
+                        {(r.tiket?.maskapai || r.tiket?.kodeBooking) && (
+                          <div className="pd-kecil">
+                            {[r.tiket?.maskapai, r.tiket?.kodeBooking].filter(Boolean).join(" · ")}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <div className="pd-orang">
+                          <b className="pd-norm">{r.penginapan}</b>
+                          <span>{r.kamar ? `Kamar ${r.kamar}` : "–"}</span>
+                        </div>
+                      </td>
+                      <td className="pd-mono">{r.tiket?.nik || "–"}</td>
+                      <td className="pd-aksi">
+                        <button onClick={() => ubahKamar(r)}>Edit</button>
+                        <button onClick={() => resetPin(r)}>Reset PIN</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!tampil.length && <p className="pd-kosong">Tidak ada data untuk filter ini.</p>}
+            </div>
+          </section>
 
           {pilih.size > 0 && (
-            <div className="plad-bulk">
-              <select value={ubah.status} onChange={(e) => setUbah((v) => ({ ...v, status: e.target.value }))}>
-                <option value="">Ubah status…</option>
-                {STATUS_TIKET.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-              <input placeholder="Maskapai / armada" value={ubah.maskapai} onChange={(e) => setUbah((v) => ({ ...v, maskapai: e.target.value }))} />
-              <input placeholder="Kode booking" value={ubah.kodeBooking} onChange={(e) => setUbah((v) => ({ ...v, kodeBooking: e.target.value }))} />
-              <input placeholder="Jadwal (mis. 14 Des · 09.40 · GA 123)" value={ubah.jadwal} onChange={(e) => setUbah((v) => ({ ...v, jadwal: e.target.value }))} />
-              <input placeholder="Alasan (jika ditolak/batal)" value={ubah.alasan} onChange={(e) => setUbah((v) => ({ ...v, alasan: e.target.value }))} />
-              <input placeholder="Info untuk peserta (titik kumpul, dll.)" value={ubah.catatanAdmin} onChange={(e) => setUbah((v) => ({ ...v, catatanAdmin: e.target.value }))} />
-              <button className="btn btn--small" onClick={terapkan}>
-                Terapkan ke {pilih.size} peserta
-              </button>
+            <div className="pd-massal">
+              <div className="pd-massal__h">
+                <b>{pilih.size} dipilih</b>
+                <button className="pd-link" onClick={() => setPilih(new Set())}>
+                  Batal pilih
+                </button>
+                <button className="pd-link pd-link--merah" onClick={hapusPilih}>
+                  Hapus akun
+                </button>
+              </div>
+              <div className="pd-massal__f">
+                <select value={ubah.status} onChange={(e) => setUbah((v) => ({ ...v, status: e.target.value }))}>
+                  <option value="">Ubah status…</option>
+                  {STATUS_TIKET.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+                <input placeholder="Maskapai / armada" value={ubah.maskapai} onChange={(e) => setUbah((v) => ({ ...v, maskapai: e.target.value }))} />
+                <input placeholder="Kode booking" value={ubah.kodeBooking} onChange={(e) => setUbah((v) => ({ ...v, kodeBooking: e.target.value }))} />
+                <input placeholder="Jadwal (mis. 14 Des · 09.40 · GA 123)" value={ubah.jadwal} onChange={(e) => setUbah((v) => ({ ...v, jadwal: e.target.value }))} />
+                <input placeholder="Alasan (jika ditolak/batal)" value={ubah.alasan} onChange={(e) => setUbah((v) => ({ ...v, alasan: e.target.value }))} />
+                <input placeholder="Info untuk peserta (titik kumpul, dll.)" value={ubah.catatanAdmin} onChange={(e) => setUbah((v) => ({ ...v, catatanAdmin: e.target.value }))} />
+                <button className="pd-btn" onClick={terapkan}>
+                  Terapkan
+                </button>
+              </div>
             </div>
           )}
-          {pesan && <p className="admin__status">{pesan}</p>}
 
-          <div className="plad-wrap">
-            <table className="plad-table">
-              <thead>
-                <tr>
-                  <th>
-                    <input
-                      type="checkbox"
-                      checked={semuaTerpilih}
-                      onChange={() => setPilih(semuaTerpilih ? new Set() : new Set(tampil.map((r) => r.wa)))}
-                      aria-label="Pilih semua yang ditampilkan"
-                    />
-                  </th>
-                  <th>Peserta</th>
-                  <th>Cabang</th>
-                  <th>Inap</th>
-                  <th>Rute</th>
-                  <th>NIK</th>
-                  <th>Status</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {tampil.map((r) => (
-                  <tr key={r.wa}>
-                    <td>
-                      <input
-                        type="checkbox"
-                        checked={pilih.has(r.wa)}
-                        onChange={() =>
-                          setPilih((s) => {
-                            const n = new Set(s);
-                            n.has(r.wa) ? n.delete(r.wa) : n.add(r.wa);
-                            return n;
-                          })
-                        }
-                      />
-                    </td>
-                    <td>
-                      <b>{r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}` : r.nama}</b>
-                      <br />
-                      <a href={`https://wa.me/${r.wa}`} target="_blank" rel="noopener noreferrer">
-                        {waTampil(r.wa)}
-                      </a>{" "}
-                      · {r.status}
-                    </td>
-                    <td>{r.cabang}</td>
-                    <td>
-                      {r.penginapan}
-                      <br />
-                      Kamar {r.kamar}
-                    </td>
-                    <td>
-                      {r.tiket ? (
-                        <>
-                          {dariSingkat(r.tiket.dari)} → {r.tiket.tujuan || "-"}
-                          <br />
-                          {tglPendek(r.tiket.tanggal)}
-                          {r.tiket.catatan && (
-                            <div className="plad-catatan">
-                              <small>Catatan peserta</small>
-                              {r.tiket.catatan}
-                            </div>
-                          )}
-                        </>
-                      ) : (
-                        <span className="admin__muted">belum isi</span>
-                      )}
-                    </td>
-                    <td>{r.tiket?.nik || "-"}</td>
-                    <td>
-                      <span className="plad-badge" data-s={r.tiket?.status ?? ""}>
-                        {r.tiket?.status ?? "—"}
-                      </span>
-                      {r.tiket?.kodeBooking && (
-                        <>
-                          <br />
-                          {r.tiket.kodeBooking}
-                        </>
-                      )}
-                    </td>
-                    <td>
-                      <button onClick={() => ubahKamar(r)}>Edit</button> <button onClick={() => resetPin(r)}>Reset PIN</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <section className="pd-grid2">
+            <details className="pd-card pd-det">
+              <summary>
+                <b>Pengumuman di akun peserta</b>
+                <span className="pd-muted">{info.aktif ? "Tampil" : "Dimatikan"}</span>
+              </summary>
+              <div className="pd-form">
+                <label className="pd-cekbox">
+                  <input type="checkbox" checked={info.aktif} onChange={(e) => setInfo((v) => ({ ...v, aktif: e.target.checked }))} /> Tampilkan di akun peserta
+                </label>
+                <input value={info.judul} onChange={(e) => setInfo((v) => ({ ...v, judul: e.target.value }))} placeholder="Judul" maxLength={80} />
+                <textarea rows={8} value={info.teks} onChange={(e) => setInfo((v) => ({ ...v, teks: e.target.value }))} placeholder="Isi pengumuman. Pisahkan paragraf dengan baris kosong. **teks** untuk tebal." />
+                <button className="pd-btn" onClick={simpanInfo}>
+                  Simpan pengumuman
+                </button>
+              </div>
+            </details>
 
-          <details style={{ marginTop: 16 }}>
-            <summary>Keamanan data & log</summary>
-            <p className="admin__muted">Setiap unduhan manifest dengan NIK dan perubahan status tercatat di bawah. Setelah semua peserta berangkat, hapus NIK dari sistem.</p>
-            <button onClick={hapusNik} style={{ margin: "10px 0" }}>
-              Hapus semua NIK
-            </button>
-            <ul className="admin__muted" style={{ fontSize: 12, display: "grid", gap: 4 }}>
-              {log.map((l, i) => (
-                <li key={i}>{l}</li>
-              ))}
-            </ul>
-          </details>
+            <details className="pd-card pd-det">
+              <summary>
+                <b>Pengaturan & keamanan data</b>
+                <span className="pd-muted">Pendaftaran {buka ? "dibuka" : "ditutup"}</span>
+              </summary>
+              <div className="pd-form">
+                <button
+                  className="pd-btn pd-btn--ghost"
+                  onClick={async () => {
+                    await post({ aksi: "buka", buka: !buka });
+                    muat();
+                  }}
+                >
+                  {buka ? "Tutup pendaftaran akun baru" : "Buka pendaftaran akun baru"}
+                </button>
+                <p className="pd-muted">Unduhan manifest dengan NIK dan perubahan status tercatat di log. Setelah semua peserta berangkat, hapus NIK dari sistem.</p>
+                <button className="pd-btn pd-btn--merah" onClick={hapusNik}>
+                  Hapus semua NIK
+                </button>
+                <b className="pd-sub">Log aktivitas</b>
+                <ul className="pd-log">
+                  {log.map((l, i) => (
+                    <li key={i}>{l}</li>
+                  ))}
+                </ul>
+              </div>
+            </details>
+          </section>
         </>
       )}
-    </section>
+    </div>
   );
 }

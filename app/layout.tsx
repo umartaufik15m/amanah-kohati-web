@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
-import Pelacak from "@/components/Pelacak";
 import { site } from "./data";
 
 export const metadata: Metadata = {
@@ -39,7 +38,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <Analytics />
-        <Pelacak />
       </body>
     </html>
   );
