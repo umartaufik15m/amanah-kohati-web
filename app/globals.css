@@ -980,3 +980,15 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .pl-h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #7b867f; margin: 6px 0 -4px; }
 .pl .pl-dl--tetap { background: #eef7ea; }
 .pd-massal__f { align-items: flex-end; } .pd-massal__f input, .pd-massal__f select { height: 38px; }
+.pd-ringkas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 2.6fr); gap: 12px; }
+.pd-ringkas .pd-card__h { margin-bottom: 8px; }
+.pd-angka { display: flex; flex-wrap: wrap; gap: 6px; }
+.pd-angka > * { font: inherit; flex: 1 1 70px; display: grid; gap: 0; text-align: left; padding: 8px 10px; border-radius: 8px; background: #f6f8f7; border: 1px solid transparent; }
+.pd-angka button { cursor: pointer; }
+.pd-angka button:hover { border-color: #d6ddd9; }
+.pd-angka button.is-on { border-color: #2f7a35; background: #edf7ea; }
+.pd-angka b { font-family: var(--display); font-size: 22px; line-height: 1.2; color: #1d2b22; font-variant-numeric: tabular-nums; }
+.pd-angka span { font-size: 12px; color: #6b766f; white-space: nowrap; }
+.pd-angka--abu b { color: #8a948e; }
+@media (max-width: 1100px) { .pd-ringkas { grid-template-columns: 1fr 1fr; } .pd-ringkas > :last-child { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .pd-ringkas { grid-template-columns: 1fr; } }

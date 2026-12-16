@@ -148,6 +148,20 @@ export default function AdminPulang() {
     };
   }, [data, f.badko]);
 
+  const ringkas = useMemo(() => {
+    const badko = new Set<string>(), cabang = new Set<string>();
+    const peserta: Record<string, number> = {};
+    const moda: Record<string, number> = { pesawat: 0, kapal: 0, bus: 0, travel: 0, lainnya: 0, belum: 0 };
+    for (const r of data) {
+      badko.add(r.badko);
+      cabang.add(r.cabang);
+      peserta[r.status] = (peserta[r.status] ?? 0) + 1;
+      if (!r.tiket) moda.belum++;
+      else if (r.tiket.status !== "Ditolak" && r.tiket.status !== "Batal") moda[r.tiket.dari] = (moda[r.tiket.dari] ?? 0) + 1;
+    }
+    return { badko: badko.size, cabang: cabang.size, peserta, moda };
+  }, [data]);
+
   const angka = useMemo(() => {
     const c: Record<string, number> = { akun: data.length, tiket: 0 };
     for (const r of data) if (r.tiket) (c.tiket++, (c[r.tiket.status] = (c[r.tiket.status] ?? 0) + 1));
@@ -326,6 +340,64 @@ export default function AdminPulang() {
                 <small>{c.sub}</small>
               </button>
             ))}
+          </section>
+
+          <section className="pd-ringkas">
+            <div className="pd-card">
+              <div className="pd-card__h">
+                <h2>Asal peserta</h2>
+              </div>
+              <div className="pd-angka">
+                <div>
+                  <b>{ringkas.badko}</b>
+                  <span>Badko</span>
+                </div>
+                <div>
+                  <b>{ringkas.cabang}</b>
+                  <span>Cabang</span>
+                </div>
+              </div>
+            </div>
+            <div className="pd-card">
+              <div className="pd-card__h">
+                <h2>Status peserta</h2>
+                <span className="pd-muted">klik untuk memfilter</span>
+              </div>
+              <div className="pd-angka">
+                {STATUS_PESERTA.map((st) => (
+                  <button key={st} className={f.peserta === st ? "is-on" : ""} onClick={() => setF((v) => ({ ...v, peserta: v.peserta === st ? "" : st }))}>
+                    <b>{ringkas.peserta[st] ?? 0}</b>
+                    <span>{st}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="pd-card">
+              <div className="pd-card__h">
+                <h2>Moda pulang</h2>
+                <span className="pd-muted">tanpa tiket ditolak/batal</span>
+              </div>
+              <div className="pd-angka">
+                {(
+                  [
+                    ["pesawat", "✈ Pesawat"],
+                    ["kapal", "⛴ Kapal"],
+                    ["bus", "🚌 Bus"],
+                    ["travel", "🚐 Travel"],
+                    ["lainnya", "Lainnya"],
+                  ] as const
+                ).map(([k, l]) => (
+                  <button key={k} className={f.dari === k ? "is-on" : ""} onClick={() => setF((v) => ({ ...v, dari: v.dari === k ? "" : k }))}>
+                    <b>{ringkas.moda[k] ?? 0}</b>
+                    <span>{l}</span>
+                  </button>
+                ))}
+                <div className="pd-angka--abu">
+                  <b>{ringkas.moda.belum}</b>
+                  <span>Belum isi</span>
+                </div>
+              </div>
+            </div>
           </section>
 
           <section className="pd-card">
