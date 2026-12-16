@@ -207,6 +207,83 @@ export default function AdminPulang() {
     unduh(`rekap-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   }
 
+  async function eksporPdf() {
+    const pilihSet = new Set(target());
+    const baris = tampil.filter((r) => pilihSet.has(r.wa));
+    if (!baris.length) return alert("Tidak ada data untuk diunduh.");
+    const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
+    const moda = (id: string) => ({ pesawat: "Pesawat", kapal: "Kapal", bus: "Bus", travel: "Travel", lainnya: "Lainnya" })[id] ?? id;
+    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const W = doc.internal.pageSize.getWidth();
+    const sekarang = new Date().toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+    const tg = (d?: string) => (d ? new Date(d + "T00:00:00+07:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "");
+    const filterAktif = [
+      f.tanggal && `Tanggal ${tglPendek(f.tanggal)}`,
+      f.badko && f.badko.replace(/^Kohati /, ""),
+      f.cabang && f.cabang.replace(/^Kohati (HMI )?/, ""),
+      f.dari && `Moda ${({ pesawat: "Pesawat", kapal: "Kapal", bus: "Bus", travel: "Travel", lainnya: "Lainnya" } as Record<string, string>)[f.dari] ?? f.dari}`,
+      f.status && `Status ${f.status.replace(/^__/, "")}`,
+      f.peserta && `Peserta ${f.peserta}`,
+      f.q && `Cari "${f.q}"`,
+    ].filter(Boolean);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(15);
+    doc.text("Rekap Data Kepulangan Peserta", 14, 15);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.5);
+    doc.setTextColor(90);
+    doc.text(`Munas KOHATI XXVI · Bandar Lampung · dicetak ${sekarang} WIB`, 14, 21);
+    doc.text(filterAktif.length ? `Filter: ${filterAktif.join(" · ")}` : pilih.size ? `${pilih.size} peserta dipilih` : "Semua peserta", 14, 26);
+
+    const hit = (fn: (r: Baris) => boolean) => baris.filter(fn).length;
+    const ringkas = [
+      `${baris.length} peserta`,
+      `${new Set(baris.map((r) => r.badko)).size} badko`,
+      `${new Set(baris.map((r) => r.cabang)).size} cabang`,
+      ...STATUS_PESERTA.map((st) => `${st} ${hit((r) => r.status === st)}`),
+      ...TITIK_BERANGKAT.map((t) => `${moda(t.id)} ${hit((r) => r.tiket?.dari === t.id)}`),
+      `Belum isi ${hit((r) => !r.tiket)}`,
+    ];
+    doc.setTextColor(30);
+    doc.text(doc.splitTextToSize(ringkas.join("  ·  "), W - 28), 14, 32);
+
+    autoTable(doc, {
+      startY: 38,
+      head: [["No", "Nama", "No WA", "Cabang / Badko", "Status", "Moda", "Tujuan", "Diajukan", "Pulang (ditetapkan)", "Status tiket", "Maskapai · No. · Kode booking", "Penginapan"]],
+      body: baris.map((r, i) => {
+        const t = r.tiket;
+        return [
+          i + 1,
+          t ? `${t.gelar} ${t.namaKtp}`.trim() : r.nama,
+          waTampil(r.wa),
+          `${r.cabang.replace(/^Kohati (HMI )?Cabang /, "")}\n${r.badko.replace(/^Kohati Badko /, "Badko ")}`,
+          r.status,
+          t ? moda(t.dari) : "-",
+          t?.tujuan ?? "-",
+          tg(t?.tanggal),
+          t?.tanggalTetap ? `${tg(t.tanggalTetap)}${t.jam ? `\n${t.jam.replace(":", ".")} WIB` : ""}` : "",
+          t?.status ?? "Belum isi",
+          [t?.maskapai, t?.nomorPerjalanan, t?.kodeBooking].filter(Boolean).join(" · "),
+          `${r.penginapan}${r.kamar ? ` · ${r.kamar}` : ""}`,
+        ];
+      }),
+      styles: { fontSize: 7.6, cellPadding: 1.6, valign: "top", lineColor: [225, 230, 227], lineWidth: 0.1 },
+      headStyles: { fillColor: [47, 122, 53], textColor: 255, fontStyle: "bold", fontSize: 7.8 },
+      alternateRowStyles: { fillColor: [246, 248, 247] },
+      columnStyles: { 0: { cellWidth: 8, halign: "right" }, 1: { cellWidth: 34 }, 2: { cellWidth: 23 }, 3: { cellWidth: 32 }, 4: { cellWidth: 15 }, 5: { cellWidth: 16 }, 6: { cellWidth: 34 }, 7: { cellWidth: 18 }, 8: { cellWidth: 21 }, 9: { cellWidth: 19 }, 11: { cellWidth: 26 } },
+      margin: { left: 10, right: 10 },
+      didDrawPage: () => {
+        const n = doc.getNumberOfPages();
+        doc.setFontSize(8);
+        doc.setTextColor(130);
+        doc.text(`Halaman ${n}`, W - 10, doc.internal.pageSize.getHeight() - 6, { align: "right" });
+        doc.text("Dokumen internal panitia · jangan disebarkan", 10, doc.internal.pageSize.getHeight() - 6);
+      },
+    });
+    doc.save(`rekap-kepulangan-${new Date().toISOString().slice(0, 10)}.pdf`);
+  }
+
   async function resetPin(r: Baris) {
     const pin = prompt(`PIN baru (6 angka) untuk ${r.nama}:`);
     if (!pin) return;
@@ -553,6 +630,9 @@ export default function AdminPulang() {
                   <option value="cabang">Urut: badko & cabang</option>
                   <option value="baru">Urut: daftar terbaru</option>
                 </select>
+                <button className="pd-btn" onClick={eksporPdf}>
+                  ⬇ PDF ({pilih.size || tampil.length})
+                </button>
                 <button className="pd-btn pd-btn--ghost" onClick={eksporTanpaNik}>
                   ⬇ Rekap (tanpa NIK)
                 </button>
