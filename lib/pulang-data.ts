@@ -383,7 +383,7 @@ export const BADKO_CABANG: { badko: string; cabang: string[] }[] = [
   }
 ];
 
-export const STATUS_PESERTA = ["Penuh", "Peninjau", "Romli", "Senior", "Panitia"] as const;
+export const STATUS_PESERTA = ["Penuh", "Peninjau", "Romli", "Senior", "Panitia", "Timnas"] as const;
 export const PENGINAPAN_LAIN = "Lainnya";
 export const PENGINAPAN = ["Asrama Malahayati", "Soeltan Luxe", "Nua43 Hostel"] as const;
 
