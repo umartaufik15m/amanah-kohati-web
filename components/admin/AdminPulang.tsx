@@ -763,13 +763,14 @@ export default function AdminPulang() {
                       </td>
                       <td>
                         <div className="pd-orang">
-                          <b>{r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}`.trim() : r.nama}</b>
+                          <b className={r.kelompok ? `pd-nama--${r.kelompok}` : ""} title={r.kelompok ? KEL_LABEL[r.kelompok] : undefined}>
+                            {r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}`.trim() : r.nama}
+                          </b>
                           <span>
                             <a href={`https://wa.me/${r.wa}`} target="_blank" rel="noopener noreferrer">
                               {waTampil(r.wa)}
                             </a>
                             <em className="pd-tag">{r.status}</em>
-                            {r.kelompok && <em className={`pd-tag pd-tag--${r.kelompok}`}>{KEL_LABEL[r.kelompok] ?? r.kelompok}</em>}
                           </span>
                         </div>
                       </td>

@@ -1016,3 +1016,5 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .pd-ringkas { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 2.6fr); }
 @media (max-width: 1250px) { .pd-ringkas { grid-template-columns: 1fr 1fr; } .pd-ringkas > :last-child { grid-column: auto; } }
 @media (max-width: 640px) { .pd-ringkas { grid-template-columns: 1fr; } }
+.pd-orang b.pd-nama--amanah { color: #2f7a35; }
+.pd-orang b.pd-nama--koalisi { color: #b04a70; }
