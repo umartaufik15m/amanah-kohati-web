@@ -1,6 +1,7 @@
+import { randomInt } from "node:crypto";
 import { labelStatus } from "@/lib/pulang-data";
 import { isAdmin } from "@/lib/auth";
-import { bacaLog, getInfo, setInfo, catat, hapusPeserta, hapusSemuaNik, normalWa, pendaftaranDibuka, pulangSiap, pulangTerbuka, resetPin, semuaData, ubahAkun, setPendaftaran, ubahMassal, tandaiKelompok } from "@/lib/pulang";
+import { bacaLog, getInfo, setInfo, catat, hapusPeserta, hapusSemuaNik, normalWa, pendaftaranDibuka, pulangSiap, pulangTerbuka, resetPin, semuaData, ubahAkun, setPendaftaran, ubahMassal, tandaiKelompok, adminSimpanTiket, daftarAkun, validasiAkun } from "@/lib/pulang";
 import { json } from "@/lib/pulang-api";
 
 export const dynamic = "force-dynamic";
@@ -58,6 +59,22 @@ export async function POST(req: Request) {
       }
       await catat(`ubah status peserta ${n} akun → ${b.status}`);
       return json({ ok: true, n, gagal: [...new Set(gagal)] });
+    }
+    case "buatAkun": {
+      const pin = /^\d{6}$/.test(String(b.pin ?? "")) ? String(b.pin) : String(randomInt(0, 1_000_000)).padStart(6, "0");
+      const v = validasiAkun({ ...b, pin });
+      if (!v.data) return json({ error: v.galat }, 400);
+      const h = await daftarAkun(v.data);
+      if (!h.ok) return json({ error: h.galat }, h.kode);
+      await catat(`buat akun baru oleh admin: ${v.data.nama} (${v.data.cabang.replace(/^Kohati (HMI )?Cabang /, "")})`);
+      return json({ ok: true, wa: v.data.wa, pin });
+    }
+    case "isiTiket": {
+      if (was.length !== 1) return json({ error: "Data tidak valid." }, 400);
+      const h = await adminSimpanTiket(was[0], b.tiket ?? {});
+      if (h.galat) return json({ error: h.galat }, 400);
+      await catat(`${h.baru ? "isi" : "ubah"} tiket oleh admin untuk ${was[0].slice(0, 5)}••••`);
+      return json({ ok: true });
     }
     case "info":
       await setInfo({ aktif: b.aktif, judul: b.judul, teks: b.teks });

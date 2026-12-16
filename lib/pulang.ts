@@ -376,6 +376,31 @@ export function validasiTiket(b: Record<string, unknown>) {
   return { data: { dari, tujuan, tanggal, namaKtp, gelar, nik, catatan } };
 }
 
+/** Admin mengisi / mengubah tiket atas nama peserta. NIK boleh kosong (dipertahankan bila sudah ada). Status & isian admin dipertahankan. */
+export async function adminSimpanTiket(wa: string, b: Record<string, unknown>) {
+  const [ak] = await redis([["HEXISTS", K_AKUN, wa]]);
+  if (Number(ak) !== 1) return { galat: "Akun tidak ditemukan." };
+  const dari = bersih(b.dari, 20);
+  const tujuan = bersih(b.tujuan, 120);
+  const tanggal = bersih(b.tanggal, 10);
+  const namaKtp = bersih(b.namaKtp, 80);
+  const gelar = (GELAR as readonly string[]).includes(String(b.gelar)) ? String(b.gelar) : "Nn";
+  const nik = String(b.nik ?? "").replace(/\D/g, "");
+  const catatan = bersih(b.catatan, 300);
+  if (!TITIK_BERANGKAT.some((t) => t.id === dari)) return { galat: "Pilih moda / titik keberangkatan." };
+  if (dari !== "lainnya" && !tujuan) return { galat: "Tujuan wajib diisi." };
+  if (tanggal && !/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return { galat: "Format tanggal tidak valid." };
+  if (namaKtp.length < 3) return { galat: "Nama sesuai KTP wajib diisi." };
+  if (nik && !/^\d{16}$/.test(nik)) return { galat: "NIK harus 16 digit angka (atau kosongkan)." };
+  const lama = await getTiket(wa);
+  const now = new Date().toISOString();
+  const t: Tiket = lama
+    ? { ...lama, dari, tujuan, tanggal, namaKtp, gelar, catatan, nik: nik ? enkripNik(nik) : lama.nik, diperbarui: now }
+    : { dari, tujuan, tanggal, namaKtp, gelar, catatan, nik: nik ? enkripNik(nik) : "", status: "Terdaftar", dibuat: now, diperbarui: now };
+  await redis([["HSET", K_TIKET, wa, JSON.stringify(t)]]);
+  return { ok: true, baru: !lama };
+}
+
 export async function simpanTiket(wa: string, d: { dari: string; tujuan: string; tanggal: string; namaKtp: string; gelar: string; nik: string; catatan: string }) {
   const lama = await getTiket(wa);
   if (lama && !BISA_DIUBAH.includes(lama.status)) return { galat: `Tiket sudah berstatus "${lama.status}" dan tidak bisa diubah. Hubungi Kak Mahdalena (PIC tiket kepulangan).` };

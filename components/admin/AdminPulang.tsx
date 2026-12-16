@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { FormAkunBaru, FormTiketAdmin } from "./FormAdmin";
 import { BADKO_CABANG, PENGINAPAN, PENGINAPAN_LAIN, STATUS_PESERTA, STATUS_TIKET, TITIK_BERANGKAT, labelStatus } from "@/lib/pulang-data";
 
 type Tiket = {
@@ -79,6 +80,8 @@ export default function AdminPulang() {
   const [ubah, setUbah] = useState({ status: "", modaTetap: "", tujuanTetap: "", tanggalTetap: "", jam: "", maskapai: "", nomorPerjalanan: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" });
   const [pesan, setPesan] = useState("");
   const [pakaiNik, setPakaiNik] = useState(false);
+  const [formAkun, setFormAkun] = useState(false);
+  const [formTiket, setFormTiket] = useState<Baris | null>(null);
   const [urut, setUrut] = useState<"tanggal" | "nama" | "cabang" | "baru">("tanggal");
   const [info, setInfo] = useState({ aktif: true, judul: "", teks: "" });
 
@@ -543,6 +546,9 @@ export default function AdminPulang() {
               <span className={`pd-dot ${buka ? "is-on" : ""}`} /> Pendaftaran akun {buka ? "dibuka" : "ditutup"}
             </div>
             <div className="pd-bar__r">
+              <button className="pd-btn" onClick={() => setFormAkun(true)}>
+                + Tambah peserta
+              </button>
               <a href="/pulang" target="_blank" className="pd-btn pd-btn--ghost">
                 Buka /pulang ↗
               </a>
@@ -927,6 +933,9 @@ export default function AdminPulang() {
                       </td>
                       <td className="pd-mono">{r.tiket?.nik || "–"}</td>
                       <td className="pd-aksi">
+                        <button className={r.tiket ? "" : "pd-aksi--isi"} onClick={() => setFormTiket(r)}>
+                          {r.tiket ? "Tiket" : "Isi tiket"}
+                        </button>
                         <button onClick={() => ubahKamar(r)}>Edit</button>
                         <button onClick={() => resetPin(r)}>Reset PIN</button>
                       </td>
@@ -1064,6 +1073,8 @@ export default function AdminPulang() {
           </section>
         </>
       )}
+      {formAkun && <FormAkunBaru kirim={post} tutup={() => setFormAkun(false)} selesai={muat} />}
+      {formTiket && <FormTiketAdmin wa={formTiket.wa} nama={formTiket.nama} awal={formTiket.tiket} kirim={post} tutup={() => setFormTiket(null)} selesai={muat} />}
     </div>
   );
 }
