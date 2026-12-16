@@ -414,6 +414,14 @@ export default function AdminPulang() {
     muat();
   }
 
+  async function ubahStatusPeserta(st: string) {
+    if (!pilih.size || !st) return;
+    if (!confirm(`Ubah status ${pilih.size} peserta menjadi ${st}?`)) return;
+    const j = await post({ aksi: "statusPeserta", was: [...pilih], status: st });
+    setPesan(`${j.n} peserta diubah menjadi ${st}.${j.gagal?.length ? ` Gagal: ${j.gagal.join(" ")}` : ""}`);
+    muat();
+  }
+
   async function hapusPilih() {
     if (!pilih.size || !confirm(`Hapus ${pilih.size} akun beserta tiketnya? Tidak bisa dibatalkan.`)) return;
     await post({ aksi: "hapus", was: [...pilih] });
@@ -865,6 +873,23 @@ export default function AdminPulang() {
                 <button className="pd-link" onClick={() => setPilih(new Set())}>
                   Batal pilih
                 </button>
+                <label className="pd-massal__st">
+                  Status peserta:
+                  <select
+                    value=""
+                    onChange={(e) => {
+                      ubahStatusPeserta(e.target.value);
+                      e.target.value = "";
+                    }}
+                  >
+                    <option value="">Ubah ke…</option>
+                    {STATUS_PESERTA.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <span className="pd-massal__kel">
                   Tandai:
                   <button onClick={() => tandai("amanah")}>Tim Amanah</button>

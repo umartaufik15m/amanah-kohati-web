@@ -1022,3 +1022,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .pd-card--data .pd-scroll--tabel { border-radius: 0 0 12px 12px; }
 .pd-more > div { right: auto; left: 0; }
 @media (max-width: 640px) { .pd-more { position: static; } .pd-more > div { left: 12px; right: 12px; width: auto; } .pd-filter { position: relative; } }
+.pd-massal__st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #cfe6c4; margin-left: auto; }
+.pd-massal__st select { font: inherit; font-size: 12px; border-radius: 999px; padding: 4px 10px; border: 1px solid rgba(255,255,255,.3); background: #2a3a2f; color: #fff; height: auto !important; }
+.pd-massal__st + .pd-massal__kel { margin-left: 12px; }

@@ -48,6 +48,17 @@ export async function POST(req: Request) {
       await catat(`ubah data akun ${was[0].slice(0, 5)}••••${b.waBaru ? " (nomor WA diganti)" : ""}`);
       return json({ ok: true });
     }
+    case "statusPeserta": {
+      const gagal: string[] = [];
+      let n = 0;
+      for (const w of was) {
+        const g = await ubahAkun(w, { status: String(b.status ?? "") });
+        if (g) gagal.push(g);
+        else n++;
+      }
+      await catat(`ubah status peserta ${n} akun → ${b.status}`);
+      return json({ ok: true, n, gagal: [...new Set(gagal)] });
+    }
     case "info":
       await setInfo({ aktif: b.aktif, judul: b.judul, teks: b.teks });
       await catat(`ubah pengumuman (${b.aktif === false ? "dimatikan" : "aktif"})`);
