@@ -39,7 +39,10 @@ const modaLaporan = (t: Tiket | null) => {
   return `${m}${tuj ? ` (${tuj})` : ""}${ganti ? `,${ganti.replace(" (", " ").replace(")", "")}` : ""}`;
 };
 const urutLaporan = (a: Baris, b: Baris) => a.badko.localeCompare(b.badko) || a.cabang.localeCompare(b.cabang) || a.nama.localeCompare(b.nama);
-const namaLaporan = (r: Baris) => (r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}`.trim() : r.nama);
+const namaLaporan = (r: Baris) => r.tiket?.namaKtp || r.nama;
+const modaSaja = (t: Tiket | null) => (t ? (MODA_NAMA[modaEf(t)] ?? modaEf(t)) : "Belum isi");
+// jsPDF (Helvetica) hanya mendukung Latin-1: buang emoji & karakter lain agar tidak jadi simbol aneh
+const latin1 = (v: string) => v.replace(/[\u2013\u2014]/g, "-").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[^\x20-\x7E\xA0-\xFF\n]/g, "").replace(/ {2,}/g, " ").trim();
 const waTampil = (w: string) => "0" + w.slice(2);
 
 async function post(body: unknown) {
@@ -214,13 +217,13 @@ export default function AdminPulang() {
 
   function eksporTanpaNik() {
     const pilihSet = new Set(target());
-    const rows: (string | number)[][] = [["No", "Badko", "Cabang", "Nama", "Moda", "Tanggal diajukan", "Tanggal ditetapkan", "Catatan dari peserta"]];
+    const rows: (string | number)[][] = [["No", "Badko", "Cabang", "Nama", "Moda", "Rute", "Tanggal diajukan", "Tanggal ditetapkan", "Catatan dari peserta"]];
     data
       .filter((r) => pilihSet.has(r.wa))
       .sort(urutLaporan)
       .forEach((r, i) => {
         const t = r.tiket;
-        rows.push([i + 1, r.badko.replace(/^Kohati /, ""), r.cabang.replace(/^Kohati (HMI )?/, ""), namaLaporan(r), modaLaporan(t), t?.tanggal ?? "", t?.tanggalTetap ? `${t.tanggalTetap}${t.jam ? ` ${t.jam}` : ""}` : "", t?.catatan ?? ""]);
+        rows.push([i + 1, r.badko.replace(/^Kohati Badko /, ""), r.cabang.replace(/^Kohati (HMI )?Cabang /, ""), namaLaporan(r), modaSaja(t), t ? tujuanEf(t) : "", t?.tanggal ?? "", t?.tanggalTetap ?? "", t?.catatan ?? ""]);
       });
     unduh(`laporan-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   }
@@ -266,26 +269,51 @@ export default function AdminPulang() {
     doc.setTextColor(30);
     doc.text(doc.splitTextToSize(ringkas.join("  ·  "), W - 28), 14, 32);
 
+    const WARNA: [number, number, number][] = [
+      [220, 238, 214],
+      [252, 226, 235],
+      [221, 233, 250],
+      [255, 240, 205],
+      [233, 225, 248],
+      [214, 240, 238],
+    ];
+    const badkoIdx = new Map<string, number>();
+    const cabangIdx = new Map<string, number>();
+    for (const r of baris) {
+      if (!badkoIdx.has(r.badko)) badkoIdx.set(r.badko, badkoIdx.size);
+      const kc = r.cabang + "|" + r.badko;
+      if (!cabangIdx.has(kc)) cabangIdx.set(kc, [...cabangIdx.keys()].filter((x) => x.endsWith("|" + r.badko)).length);
+    }
     autoTable(doc, {
       startY: 38,
-      head: [["No", "Badko", "Cabang", "Nama", "Moda", "Tanggal diajukan", "Tanggal ditetapkan", "Catatan dari peserta"]],
+      head: [["No", "Badko", "Cabang", "Nama", "Moda", "Rute", "Tgl diajukan", "Tgl ditetapkan", "Catatan dari peserta"]],
       body: baris.map((r, i) => {
         const t = r.tiket;
         return [
           i + 1,
-          r.badko.replace(/^Kohati Badko /, ""),
-          r.cabang.replace(/^Kohati (HMI )?Cabang /, ""),
-          namaLaporan(r),
-          modaLaporan(t),
+          latin1(r.badko.replace(/^Kohati Badko /, "")),
+          latin1(r.cabang.replace(/^Kohati (HMI )?Cabang /, "")),
+          latin1(namaLaporan(r)),
+          modaSaja(t),
+          t ? latin1(tujuanEf(t)) || "-" : "-",
           tg(t?.tanggal) || "-",
-          t?.tanggalTetap ? `${tg(t.tanggalTetap)}${t.jam ? ` · ${t.jam.replace(":", ".")} WIB` : ""}` : "Belum ditetapkan",
-          t?.catatan || "-",
+          t?.tanggalTetap ? tg(t.tanggalTetap) : "Belum",
+          latin1(t?.catatan ?? "") || "-",
         ];
       }),
-      styles: { fontSize: 8.4, cellPadding: 1.8, valign: "top", lineColor: [225, 230, 227], lineWidth: 0.1 },
+      styles: { fontSize: 8.4, cellPadding: 1.8, valign: "top", lineColor: [215, 222, 218], lineWidth: 0.1, textColor: [29, 43, 34] },
       headStyles: { fillColor: [47, 122, 53], textColor: 255, fontStyle: "bold", fontSize: 8.6 },
-      alternateRowStyles: { fillColor: [246, 248, 247] },
-      columnStyles: { 0: { cellWidth: 10, halign: "right" }, 1: { cellWidth: 36 }, 2: { cellWidth: 34 }, 3: { cellWidth: 44 }, 4: { cellWidth: 56 }, 5: { cellWidth: 25 }, 6: { cellWidth: 32 } },
+      columnStyles: { 0: { cellWidth: 10, halign: "right" }, 1: { cellWidth: 32, fontStyle: "bold" }, 2: { cellWidth: 32 }, 3: { cellWidth: 44 }, 4: { cellWidth: 18 }, 5: { cellWidth: 46 }, 6: { cellWidth: 22 }, 7: { cellWidth: 24 } },
+      didParseCell: (d) => {
+        if (d.section !== "body") return;
+        const r = baris[d.row.index];
+        const bi = badkoIdx.get(r.badko) ?? 0;
+        const ci = cabangIdx.get(r.cabang + "|" + r.badko) ?? 0;
+        const [cr, cg, cb] = WARNA[bi % WARNA.length];
+        const k = ci % 2 ? 0.55 : 1;
+        d.cell.styles.fillColor = [Math.round(255 - (255 - cr) * k), Math.round(255 - (255 - cg) * k), Math.round(255 - (255 - cb) * k)];
+        if (d.column.index === 7 && !r.tiket?.tanggalTetap) d.cell.styles.textColor = [154, 122, 0];
+      },
       margin: { left: 10, right: 10 },
       didDrawPage: () => {
         const n = doc.getNumberOfPages();
