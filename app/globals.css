@@ -1042,3 +1042,15 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .pd-akan { color: #1f5fa8 !important; font-weight: 600; }
 .pd-orang b.pd-nama--blokir { color: #9aa39e !important; text-decoration: line-through; }
 .pd-tag--blokir { background: #fdecec !important; color: #b3261e !important; }
+/* status dekat nama + garis warna per baris */
+.pd-namabaris { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pd-namabaris .pd-badge { font-size: 11px; padding: 2px 8px; }
+.pd-tabel tbody tr td:first-child { box-shadow: inset 4px 0 0 #d6ddd9; }
+.pd-tabel tbody tr[data-s="Terdaftar"] td:first-child { box-shadow: inset 4px 0 0 #e8b923; }
+.pd-tabel tbody tr[data-s="Terverifikasi"] td:first-child { box-shadow: inset 4px 0 0 #93b9ec; }
+.pd-tabel tbody tr[data-s="Diproses"] td:first-child { box-shadow: inset 4px 0 0 #3b7dd8; }
+.pd-tabel tbody tr[data-s="Tiket Terbit"] td:first-child { box-shadow: inset 4px 0 0 #4fae55; }
+.pd-tabel tbody tr[data-s="Berangkat"] td:first-child { box-shadow: inset 4px 0 0 #1f6b2a; }
+.pd-tabel tbody tr[data-s="Ditolak"] td:first-child, .pd-tabel tbody tr[data-s="Batal"] td:first-child { box-shadow: inset 4px 0 0 #d9534f; }
+.plad-badge[data-s="Diproses"] { background: #e3edfb; color: #1f5fa8; }
+.plad-badge[data-s="Berangkat"] { background: #1f6b2a; color: #fff; }

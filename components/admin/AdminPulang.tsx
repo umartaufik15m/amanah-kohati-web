@@ -849,7 +849,6 @@ export default function AdminPulang() {
                     <th>Peserta</th>
                     <th>Cabang</th>
                     <th>Perjalanan</th>
-                    <th>Status</th>
                     <th>Penginapan</th>
                     <th>NIK</th>
                     <th aria-label="Aksi" />
@@ -857,7 +856,7 @@ export default function AdminPulang() {
                 </thead>
                 <tbody>
                   {tampil.map((r) => (
-                    <tr key={r.wa} className={pilih.has(r.wa) ? "is-pilih" : ""}>
+                    <tr key={r.wa} className={pilih.has(r.wa) ? "is-pilih" : ""} data-s={r.tiket?.status ?? "belum"}>
                       <td className="pd-cek">
                         <input
                           type="checkbox"
@@ -873,9 +872,14 @@ export default function AdminPulang() {
                       </td>
                       <td>
                         <div className="pd-orang">
-                          <b className={`${r.kelompok ? `pd-nama--${r.kelompok}` : ""} ${r.diblokir ? "pd-nama--blokir" : ""}`} title={r.diblokir ? "Diblokir" : r.kelompok ? KEL_LABEL[r.kelompok] : undefined}>
-                            {r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}`.trim() : r.nama}
-                          </b>
+                          <div className="pd-namabaris">
+                            <b className={`${r.kelompok ? `pd-nama--${r.kelompok}` : ""} ${r.diblokir ? "pd-nama--blokir" : ""}`} title={r.diblokir ? "Diblokir" : r.kelompok ? KEL_LABEL[r.kelompok] : undefined}>
+                              {r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}`.trim() : r.nama}
+                            </b>
+                            <span className="plad-badge pd-badge" data-s={r.tiket?.status ?? ""}>
+                              {labelStatus(r.tiket?.status) || "Belum isi"}
+                            </span>
+                          </div>
                           <span>
                             <a href={`https://wa.me/${r.wa}`} target="_blank" rel="noopener noreferrer">
                               {waTampil(r.wa)}
@@ -920,21 +924,12 @@ export default function AdminPulang() {
                             ) : (
                               <span className="pd-belumtetap">Tanggal pulang belum ditetapkan</span>
                             )}
+                            {(r.tiket.maskapai || r.tiket.kodeBooking) && <span>{[r.tiket.maskapai, r.tiket.kodeBooking].filter(Boolean).join(" · ")}</span>}
                             {r.tiket.jadwal && <span>{r.tiket.jadwal}</span>}
                             {r.tiket.catatan && <div className="pd-catatan">💬 {r.tiket.catatan}</div>}
                           </div>
                         ) : (
                           <span className="pd-muted">Belum isi tiket</span>
-                        )}
-                      </td>
-                      <td>
-                        <span className="plad-badge pd-badge" data-s={r.tiket?.status ?? ""}>
-                          {labelStatus(r.tiket?.status) || "Belum isi"}
-                        </span>
-                        {(r.tiket?.maskapai || r.tiket?.kodeBooking) && (
-                          <div className="pd-kecil">
-                            {[r.tiket?.maskapai, r.tiket?.kodeBooking].filter(Boolean).join(" · ")}
-                          </div>
                         )}
                       </td>
                       <td>
