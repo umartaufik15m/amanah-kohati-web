@@ -24,7 +24,7 @@ type Tiket = {
   tujuanTetap?: string;
   catatanAdmin?: string;
 };
-type Baris = { wa: string; nama: string; badko: string; cabang: string; status: string; penginapan: string; kamar: string; dibuat: string; tiket: Tiket | null; kelompok?: string };
+type Baris = { wa: string; nama: string; badko: string; cabang: string; status: string; penginapan: string; kamar: string; dibuat: string; tiket: Tiket | null; kelompok?: string; diblokir?: boolean };
 
 const KEL_LABEL: Record<string, string> = { amanah: "Tim Amanah", koalisi: "Koalisi" };
 const dariSingkat = (id: string) => ({ pesawat: "Radin Inten", kapal: "Bakauheni", bus: "Rajabasa", travel: "Travel", lainnya: "Lainnya" })[id] ?? id;
@@ -54,7 +54,7 @@ async function post(body: unknown) {
   return j;
 }
 
-const F_KOSONG = { kelompok: "", q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", cabang: "", penginapan: "", catatan: "" };
+const F_KOSONG = { blokir: "", kelompok: "", q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", cabang: "", penginapan: "", catatan: "" };
 
 function unduh(nama: string, rows: (string | number)[][]) {
   const esc = (s: string | number) => `"${String(s ?? "").replace(/"/g, '""')}"`;
@@ -112,6 +112,7 @@ export default function AdminPulang() {
     return data.filter((r) => {
       const t = r.tiket;
       if (q && !`${r.nama} ${r.wa} ${waTampil(r.wa)} ${r.cabang} ${t?.namaKtp ?? ""} ${t?.tujuan ?? ""} ${t?.tujuanTetap ?? ""} ${t?.kodeBooking ?? ""}`.toLowerCase().includes(q)) return false;
+      if (f.blokir && !r.diblokir) return false;
       if (f.kelompok && (f.kelompok === "__bukan" ? !!r.kelompok : r.kelompok !== f.kelompok)) return false;
       if (f.peserta && r.status !== f.peserta) return false;
       if (f.badko && r.badko !== f.badko) return false;
@@ -493,6 +494,14 @@ export default function AdminPulang() {
     muat();
   }
 
+  async function blokir(nilai: boolean) {
+    if (!pilih.size) return;
+    if (!confirm(nilai ? `Blokir ${pilih.size} akun? Mereka tidak bisa masuk lagi sampai blokir dibuka.` : `Buka blokir ${pilih.size} akun?`)) return;
+    const j = await post({ aksi: "blokir", was: [...pilih], nilai });
+    setPesan(`${j.n} akun ${nilai ? "diblokir" : "dibuka blokirnya"}.`);
+    muat();
+  }
+
   async function hapusPilih() {
     if (!pilih.size || !confirm(`Hapus ${pilih.size} akun beserta tiketnya? Tidak bisa dibatalkan.`)) return;
     await post({ aksi: "hapus", was: [...pilih] });
@@ -774,6 +783,9 @@ export default function AdminPulang() {
                     <option value={PENGINAPAN_LAIN}>Lainnya</option>
                   </select>
                   <label>
+                    <input type="checkbox" checked={!!f.blokir} onChange={(e) => setF((v) => ({ ...v, blokir: e.target.checked ? "1" : "" }))} /> Hanya akun diblokir
+                  </label>
+                  <label>
                     <input type="checkbox" checked={!!f.catatan} onChange={(e) => setF((v) => ({ ...v, catatan: e.target.checked ? "1" : "" }))} /> Ada catatan peserta
                   </label>
                 </div>
@@ -861,7 +873,7 @@ export default function AdminPulang() {
                       </td>
                       <td>
                         <div className="pd-orang">
-                          <b className={r.kelompok ? `pd-nama--${r.kelompok}` : ""} title={r.kelompok ? KEL_LABEL[r.kelompok] : undefined}>
+                          <b className={`${r.kelompok ? `pd-nama--${r.kelompok}` : ""} ${r.diblokir ? "pd-nama--blokir" : ""}`} title={r.diblokir ? "Diblokir" : r.kelompok ? KEL_LABEL[r.kelompok] : undefined}>
                             {r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}`.trim() : r.nama}
                           </b>
                           <span>
@@ -869,6 +881,7 @@ export default function AdminPulang() {
                               {waTampil(r.wa)}
                             </a>
                             <em className="pd-tag">{r.status}</em>
+                            {r.diblokir && <em className="pd-tag pd-tag--blokir">Diblokir</em>}
                           </span>
                         </div>
                       </td>
@@ -975,6 +988,10 @@ export default function AdminPulang() {
                   <button onClick={() => tandai("amanah")}>Tim Amanah</button>
                   <button onClick={() => tandai("koalisi")}>Koalisi</button>
                   <button onClick={() => tandai("")}>Hapus tanda</button>
+                </span>
+                <span className="pd-massal__kel">
+                  <button onClick={() => blokir(true)}>Blokir</button>
+                  <button onClick={() => blokir(false)}>Buka blokir</button>
                 </span>
                 <button className="pd-link pd-link--merah" onClick={hapusPilih}>
                   Hapus akun

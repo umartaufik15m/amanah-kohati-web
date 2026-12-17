@@ -18,6 +18,7 @@ const K_LOG = "ak:pl:log";
 const K_BUKA = "ak:pl:buka";
 const K_INFO = "ak:pl:info";
 const K_SLOT = "ak:pl:slot";
+const K_BLOKIR = "ak:pl:blokir"; // wa → waktu diblokir
 const K_KELOMPOK = "ak:pl:kelompok"; // hanya untuk admin: wa → "amanah" | "koalisi"
 export const KELOMPOK = ["amanah", "koalisi"] as const;
 
@@ -196,7 +197,9 @@ export async function waDariSesi() {
   if (!wa || !exp || !sig || Number(exp) < Date.now() || !rahasia()) return "";
   const a = Buffer.from(sig);
   const b = Buffer.from(tanda(wa + "." + exp));
-  return a.length === b.length && timingSafeEqual(a, b) ? wa : "";
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return "";
+  const [blk] = await redis([["HEXISTS", K_BLOKIR, wa]]);
+  return Number(blk) === 1 ? "" : wa;
 }
 export const opsiCookie = {
   httpOnly: true,
@@ -265,6 +268,8 @@ export async function masuk(waMentah: string, pin: string): Promise<{ ok: true; 
     return { ok: false, galat: "Nomor WA atau PIN salah." };
   }
   await redis([["DEL", kGagal]]);
+  const [blk] = await redis([["HEXISTS", K_BLOKIR, wa]]);
+  if (Number(blk) === 1) return { ok: false, galat: "Akun ini diblokir panitia. Hubungi Umar jika ada kekeliruan." };
   return { ok: true, wa };
 }
 
@@ -346,6 +351,8 @@ export async function ubahAkun(wa: string, isi: { nama?: string; cabang?: string
   const cmds: (string | number)[][] = [["HDEL", K_AKUN, wa], ["DEL", `ak:pl:gagal:${wa}`], ["DEL", `ak:pl:gagal:${waBaru}`]];
   if (tiket) cmds.unshift(["HSET", K_TIKET, waBaru, String(tiket)], ["HDEL", K_TIKET, wa]);
   if (kel) cmds.unshift(["HSET", K_KELOMPOK, waBaru, String(kel)], ["HDEL", K_KELOMPOK, wa]);
+  const [blk] = await redis([["HGET", K_BLOKIR, wa]]);
+  if (blk) cmds.unshift(["HSET", K_BLOKIR, waBaru, String(blk)], ["HDEL", K_BLOKIR, wa]);
   await redis(cmds);
   return null;
 }
@@ -417,10 +424,11 @@ export function tiketPublik(t: Tiket | null) {
 }
 
 // ---------- admin ----------
-export type Baris = AkunPublik & { tiket: (Omit<Tiket, "nik"> & { nik: string }) | null; kelompok?: string };
+export type Baris = AkunPublik & { tiket: (Omit<Tiket, "nik"> & { nik: string }) | null; kelompok?: string; diblokir?: boolean };
 
 export async function semuaData(nikLengkap = false): Promise<Baris[]> {
-  const [a, t, kl] = await redis([["HGETALL", K_AKUN], ["HGETALL", K_TIKET], ["HGETALL", K_KELOMPOK]]);
+  const [a, t, kl, bl] = await redis([["HGETALL", K_AKUN], ["HGETALL", K_TIKET], ["HGETALL", K_KELOMPOK], ["HKEYS", K_BLOKIR]]);
+  const blokir = new Set(((bl as string[]) ?? []).map(String));
   const kel = new Map<string, string>();
   const arrK = (kl as string[]) ?? [];
   for (let i = 0; i < arrK.length; i += 2) kel.set(arrK[i], arrK[i + 1]);
@@ -447,7 +455,7 @@ export async function semuaData(nikLengkap = false): Promise<Baris[]> {
       const plain = dekripNik(tk.nik);
       nik = nikLengkap ? plain : samarkanNik(plain);
     }
-    out.push({ ...pub, tiket: tk ? { ...tk, nik } : null, kelompok: kel.get(wa) || "" });
+    out.push({ ...pub, tiket: tk ? { ...tk, nik } : null, kelompok: kel.get(wa) || "", diblokir: blokir.has(wa) });
   }
   return out.sort((x, y) => x.dibuat.localeCompare(y.dibuat));
 }
@@ -482,13 +490,21 @@ export async function tandaiKelompok(was: string[], nilai: string) {
   return was.length;
 }
 
+/** Blokir / buka blokir akun peserta. Akun yang diblokir tidak bisa masuk dan sesinya langsung tidak berlaku. */
+export async function setBlokir(was: string[], blokir: boolean) {
+  if (!was.length) return 0;
+  const now = new Date().toISOString();
+  await redis(was.map((w) => (blokir ? ["HSET", K_BLOKIR, w, now] : ["HDEL", K_BLOKIR, w])));
+  return was.length;
+}
+
 export async function hapusPeserta(wa: string) {
   const [raw] = await redis([["HGET", K_AKUN, wa]]);
   if (raw) {
     const a = JSON.parse(String(raw)) as Akun;
     await pindahSlot({ status: a.status, cabang: a.cabang, wa }, { status: "-", cabang: "-", wa });
   }
-  await redis([["HDEL", K_AKUN, wa], ["HDEL", K_TIKET, wa], ["HDEL", K_KELOMPOK, wa]]);
+  await redis([["HDEL", K_AKUN, wa], ["HDEL", K_TIKET, wa], ["HDEL", K_KELOMPOK, wa], ["HDEL", K_BLOKIR, wa]]);
 }
 
 /** Menghapus NIK dari semua tiket (setelah perjalanan selesai). */
