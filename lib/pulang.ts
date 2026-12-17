@@ -269,7 +269,7 @@ export async function masuk(waMentah: string, pin: string): Promise<{ ok: true; 
   }
   await redis([["DEL", kGagal]]);
   const [blk] = await redis([["HEXISTS", K_BLOKIR, wa]]);
-  if (Number(blk) === 1) return { ok: false, galat: "Akun ini diblokir panitia. Hubungi Umar jika ada kekeliruan." };
+  if (Number(blk) === 1) return { ok: false, galat: "Akun ini telah diblokir." };
   return { ok: true, wa };
 }
 
