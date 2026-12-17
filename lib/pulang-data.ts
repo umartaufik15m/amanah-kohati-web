@@ -403,7 +403,7 @@ export const GELAR = ["Nn", "Ny", "Tn"] as const;
 export const STATUS_TIKET = ["Terdaftar", "Terverifikasi", "Diproses", "Tiket Terbit", "Berangkat", "Ditolak", "Batal"] as const;
 export type StatusTiket = (typeof STATUS_TIKET)[number];
 /** Label tampilan; nilai tersimpan tetap sama. */
-export const labelStatus = (s?: string) => (s === "Berangkat" ? "Sudah pulang" : (s ?? ""));
+export const labelStatus = (s?: string) => (s === "Berangkat" ? "Sudah dipulangkan" : (s ?? ""));
 
 // Bandara tujuan (kode IATA, nama, kota). Dapat dicari peserta.
 export const BANDARA: { kode: string; nama: string; kota: string }[] = [

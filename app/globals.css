@@ -1039,3 +1039,4 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .pd-pin b { font-size: 18px; letter-spacing: .04em; }
 .pd-aksi button.pd-aksi--isi { border-color: #2f7a35; color: #2f7a35; }
 .pd-form select { font: inherit; font-size: 14px; font-weight: 400; padding: 9px 10px; border: 1px solid #d6ddd9; border-radius: 8px; background: #fff; color: #1d2b22; min-height: 40px; }
+.pd-akan { color: #1f5fa8 !important; font-weight: 600; }

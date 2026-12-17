@@ -507,7 +507,7 @@ export default function AdminPulang() {
     ["Terverifikasi", "Terverifikasi"],
     ["Diproses", "Diproses"],
     ["Tiket Terbit", "Tiket terbit"],
-    ["Berangkat", "Sudah pulang"],
+    ["Berangkat", "Sudah dipulangkan"],
     ["Ditolak", "Ditolak"],
     ["Batal", "Batal"],
   ];
@@ -518,10 +518,10 @@ export default function AdminPulang() {
     { k: "__belum", label: "Belum isi tiket", n: angka.akun - angka.tiket, sub: `${persen(angka.akun - angka.tiket)}% dari peserta`, warna: "abu" },
     { k: "Terdaftar", label: "Menunggu verifikasi", n: angka["Terdaftar"] ?? 0, sub: "perlu dicek admin", warna: "kuning" },
     { k: "__proses", label: "Sedang diproses", n: (angka["Terverifikasi"] ?? 0) + (angka["Diproses"] ?? 0), sub: `${angka["Terverifikasi"] ?? 0} terverifikasi · ${angka["Diproses"] ?? 0} diproses`, warna: "biru" },
-    { k: "__terbit", label: "Tiket terbit", n: (angka["Tiket Terbit"] ?? 0) + (angka["Berangkat"] ?? 0), sub: `${angka["Berangkat"] ?? 0} sudah pulang`, warna: "hijau" },
+    { k: "__terbit", label: "Tiket terbit", n: (angka["Tiket Terbit"] ?? 0) + (angka["Berangkat"] ?? 0), sub: `${angka["Berangkat"] ?? 0} sudah dipulangkan`, warna: "hijau" },
   ];
   const SEG: [string, number, string][] = [
-    ["Sudah pulang", angka["Berangkat"] ?? 0, "hijau-tua"],
+    ["Sudah dipulangkan", angka["Berangkat"] ?? 0, "hijau-tua"],
     ["Tiket terbit", angka["Tiket Terbit"] ?? 0, "hijau"],
     ["Diproses", angka["Diproses"] ?? 0, "biru"],
     ["Terverifikasi", angka["Terverifikasi"] ?? 0, "biru-muda"],
@@ -899,8 +899,8 @@ export default function AdminPulang() {
                               </>
                             )}
                             {r.tiket.tanggalTetap ? (
-                              <span className="pd-tetap">
-                                ✓ Pulang {tglPendek(r.tiket.tanggalTetap)}
+                              <span className={r.tiket.status === "Berangkat" ? "pd-tetap" : "pd-akan"}>
+                                {r.tiket.status === "Berangkat" ? "✓ Sudah dipulangkan" : "Akan dipulangkan"} {tglPendek(r.tiket.tanggalTetap)}
                                 {r.tiket.jam && ` · ${r.tiket.jam.replace(":", ".")}`}
                                 {r.tiket.nomorPerjalanan && ` · ${r.tiket.nomorPerjalanan}`}
                               </span>
