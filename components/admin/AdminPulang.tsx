@@ -26,6 +26,40 @@ type Tiket = {
 };
 type Baris = { wa: string; nama: string; badko: string; cabang: string; status: string; penginapan: string; kamar: string; dibuat: string; tiket: Tiket | null; kelompok?: string; diblokir?: boolean };
 
+const IKON_STATUS: Record<string, string> = {
+  "": "M8 12h8",
+  Terdaftar: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
+  Terverifikasi: "M5 12.5l4.5 4.5L19 7.5",
+  Diproses: "M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4",
+  "Tiket Terbit": "M3 9V6h18v3a3 3 0 0 0 0 6v3H3v-3a3 3 0 0 0 0-6zM14 6v12",
+  Berangkat: "M3 11l9-7 9 7v9h-6v-6H9v6H3z",
+  Ditolak: "M7 7l10 10M17 7L7 17",
+  Batal: "M7 7l10 10M17 7L7 17",
+};
+const KET_STATUS: Record<string, string> = {
+  "": "Belum mengisi tiket",
+  Terdaftar: "Terdaftar · menunggu verifikasi admin",
+  Terverifikasi: "Terverifikasi · data sudah dicek",
+  Diproses: "Diproses · tiket sedang dipesan",
+  "Tiket Terbit": "Tiket terbit · jadwal sudah pasti",
+  Berangkat: "Sudah dipulangkan",
+  Ditolak: "Ditolak",
+  Batal: "Batal",
+};
+function StatusIkon({ s }: { s?: string }) {
+  const k = s ?? "";
+  return (
+    <button type="button" className="pd-st" data-s={k || "belum"} aria-label={KET_STATUS[k] ?? labelStatus(k)}>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={IKON_STATUS[k] ?? IKON_STATUS[""]} />
+      </svg>
+      <span className="pd-st__tip" role="tooltip">
+        {KET_STATUS[k] ?? labelStatus(k)}
+      </span>
+    </button>
+  );
+}
+
 const KEL_LABEL: Record<string, string> = { amanah: "Tim Amanah", koalisi: "Koalisi" };
 const dariSingkat = (id: string) => ({ pesawat: "Radin Inten", kapal: "Bakauheni", bus: "Rajabasa", travel: "Travel", lainnya: "Lainnya" })[id] ?? id;
 const tglPendek = (d: string) => (d ? new Date(d + "T00:00:00+07:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : "-");
@@ -876,9 +910,7 @@ export default function AdminPulang() {
                             <b className={`${r.kelompok ? `pd-nama--${r.kelompok}` : ""} ${r.diblokir ? "pd-nama--blokir" : ""}`} title={r.diblokir ? "Diblokir" : r.kelompok ? KEL_LABEL[r.kelompok] : undefined}>
                               {r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}`.trim() : r.nama}
                             </b>
-                            <span className="plad-badge pd-badge" data-s={r.tiket?.status ?? ""}>
-                              {labelStatus(r.tiket?.status) || "Belum isi"}
-                            </span>
+                            <StatusIkon s={r.tiket?.status} />
                           </div>
                           <span>
                             <a href={`https://wa.me/${r.wa}`} target="_blank" rel="noopener noreferrer">

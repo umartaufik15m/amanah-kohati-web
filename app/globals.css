@@ -1054,3 +1054,19 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .pd-tabel tbody tr[data-s="Ditolak"] td:first-child, .pd-tabel tbody tr[data-s="Batal"] td:first-child { box-shadow: inset 4px 0 0 #d9534f; }
 .plad-badge[data-s="Diproses"] { background: #e3edfb; color: #1f5fa8; }
 .plad-badge[data-s="Berangkat"] { background: #1f6b2a; color: #fff; }
+/* ikon status + keterangan saat disentuh/diarahkan */
+.pd-st { position: relative; width: 22px; height: 22px; border-radius: 50%; border: 0; padding: 0; display: inline-grid; place-items: center; cursor: pointer; flex: none; background: #eef1ef; color: #6b766f; }
+.pd-st[data-s="Terdaftar"] { background: #fff4d6; color: #9a7400; }
+.pd-st[data-s="Terverifikasi"] { background: #e3edfb; color: #3b7dd8; }
+.pd-st[data-s="Diproses"] { background: #3b7dd8; color: #fff; }
+.pd-st[data-s="Tiket Terbit"] { background: #dff0dc; color: #2f7a35; }
+.pd-st[data-s="Berangkat"] { background: #1f6b2a; color: #fff; }
+.pd-st[data-s="Ditolak"], .pd-st[data-s="Batal"] { background: #fdecec; color: #b3261e; }
+.pd-st__tip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%) translateY(4px); background: #1d2b22; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; padding: 6px 10px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .12s, transform .12s; z-index: 5; }
+.pd-st__tip::after { content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: #1d2b22; }
+.pd-st:hover .pd-st__tip, .pd-st:focus .pd-st__tip, .pd-st:focus-visible .pd-st__tip { opacity: 1; transform: translateX(-50%) translateY(0); }
+.pd-st:focus { outline: 2px solid rgba(47,122,53,.35); outline-offset: 2px; }
+.pd-st__tip { left: calc(100% + 8px); bottom: auto; top: 50%; transform: translate(4px, -50%); }
+.pd-st__tip::after { left: auto; right: 100%; top: 50%; transform: translateY(-50%); border-top-color: transparent; border-right-color: #1d2b22; }
+.pd-st:hover .pd-st__tip, .pd-st:focus .pd-st__tip, .pd-st:focus-visible .pd-st__tip { transform: translate(0, -50%); }
+.pd-orang .pd-st__tip, .pd-st .pd-st__tip { color: #fff !important; display: block; font-size: 12px !important; }
