@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import Cari, { type Opsi } from "./Cari";
 import { BADKO_CABANG, BANDARA, GELAR, KONTAK_TIKET, KONTAK_UMAR, PENGINAPAN, PENGINAPAN_LAIN, STATUS_PESERTA, TITIK_BERANGKAT, labelStatus } from "@/lib/pulang-data";
 
@@ -295,114 +296,99 @@ function FormTiket({ awal, akun, selesai, batal }: { awal: Tiket | null; akun: A
 }
 
 // ---------------- Dashboard ----------------
-function Status({ t }: { t: Tiket }) {
+const LABEL_ALUR = ["Terdaftar", "Terverifikasi", "Diproses", "Tiket terbit", "Dipulangkan"];
+const rapiTujuan = (x: string) => x.replace(/\s+—\s+/g, " ").replace(/\s*\/\s*/g, "/");
+
+function Baris({ l, children, kode }: { l: string; children: React.ReactNode; kode?: boolean }) {
+  return (
+    <div className="pl2-baris">
+      <dt>{l}</dt>
+      <dd className={kode ? "pl-kode" : ""}>{children}</dd>
+    </div>
+  );
+}
+
+function Status({ t, ubah }: { t: Tiket; ubah?: () => void }) {
   const idx = ALUR.indexOf(t.status);
   const gagal = t.status === "Ditolak" || t.status === "Batal";
+  const adaJadwal = !!(t.modaTetap || t.tujuanTetap || t.tanggalTetap || t.jam || t.maskapai || t.kodeBooking || t.nomorPerjalanan || t.jadwal);
+  const modaBeda = !!t.modaTetap && t.modaTetap !== t.dari;
+  const tujuanBeda = !!t.tujuanTetap && t.tujuanTetap !== t.tujuan;
   return (
-    <div className="pl-card">
-      <h2 className="pl-h2">Status Tiket</h2>
+    <div className="pl2-kartu">
       {gagal ? (
-        <div className="pl-status pl-status--bad">
-          <b>{t.status}</b>
+        <div className="pl2-gagal">
+          <b>Tiket {t.status.toLowerCase()}</b>
           {t.alasan && <p>{t.alasan}</p>}
         </div>
       ) : (
-        <ol className="pl-steps">
+        <ol className="pl2-langkah" aria-label="Status tiket">
           {ALUR.map((s, i) => (
-            <li key={s} className={i < idx ? "is-done" : i === idx ? "is-now" : ""}>
-              <span>{i + 1}</span>
-              {labelStatus(s)}
+            <li key={s} className={i < idx ? "is-lewat" : i === idx ? "is-kini" : ""} aria-current={i === idx ? "step" : undefined}>
+              <i />
+              <span>{LABEL_ALUR[i]}</span>
             </li>
           ))}
         </ol>
       )}
-      <dl className="pl-dl">
-        <dt>Moda diajukan</dt>
-        <dd>{MODA[t.dari]?.[0] ?? labelDari(t.dari)}</dd>
-        <dt>Berangkat dari</dt>
-        <dd>{MODA[t.dari]?.[1] ?? labelDari(t.dari)}</dd>
-        <dt>Tujuan diajukan</dt>
-        <dd>{t.tujuan || "—"}</dd>
-        <dt>Tanggal diajukan</dt>
-        <dd>{tgl(t.tanggal)}</dd>
-      </dl>
 
-      <h3 className="pl-h3">Jadwal dari panitia</h3>
-      {t.modaTetap || t.tujuanTetap || t.tanggalTetap || t.jam || t.maskapai || t.kodeBooking || t.nomorPerjalanan || t.jadwal ? (
-        <dl className="pl-dl pl-dl--tetap">
-          {(t.modaTetap && t.modaTetap !== t.dari) || t.tujuanTetap ? (
-            <>
-              <dt>Moda</dt>
-              <dd>
-                {MODA[t.modaTetap || t.dari]?.[0] ?? labelDari(t.modaTetap || t.dari)}
-                {t.modaTetap && t.modaTetap !== t.dari && <span className="pl-ganti">Berubah dari pengajuan</span>}
-              </dd>
-              <dt>Berangkat dari</dt>
-              <dd>{MODA[t.modaTetap || t.dari]?.[1] ?? labelDari(t.modaTetap || t.dari)}</dd>
-              <dt>Tujuan</dt>
-              <dd>
-                {t.tujuanTetap || t.tujuan || "—"}
-                {t.tujuanTetap && t.tujuanTetap !== t.tujuan && <span className="pl-ganti">Berubah dari pengajuan</span>}
-              </dd>
-            </>
-          ) : null}
-          <dt>Tanggal pulang</dt>
-          <dd>{t.tanggalTetap ? tgl(t.tanggalTetap) : "Belum ditetapkan"}</dd>
-          {t.jam && (
-            <>
-              <dt>Jam berangkat</dt>
-              <dd>{t.jam.replace(":", ".")} WIB</dd>
-            </>
-          )}
-          {t.maskapai && (
-            <>
-              <dt>Maskapai / armada</dt>
-              <dd>{t.maskapai}</dd>
-            </>
-          )}
-          {t.nomorPerjalanan && (
-            <>
-              <dt>No. penerbangan / kapal / bus</dt>
-              <dd>{t.nomorPerjalanan}</dd>
-            </>
-          )}
-          {t.kodeBooking && (
-            <>
-              <dt>Kode booking</dt>
-              <dd className="pl-kode">{t.kodeBooking}</dd>
-            </>
-          )}
-          {t.jadwal && (
-            <>
-              <dt>Keterangan</dt>
-              <dd>{t.jadwal}</dd>
-            </>
-          )}
-        </dl>
+      {adaJadwal ? (
+        <div className="pl2-jadwal">
+          <b>Jadwal dari panitia</b>
+          <dl>
+            {(modaBeda || tujuanBeda) && (
+              <>
+                <Baris l="Moda">
+                  {MODA[t.modaTetap || t.dari]?.[0] ?? labelDari(t.modaTetap || t.dari)}
+                  {modaBeda && <em className="pl2-ganti">Berubah</em>}
+                </Baris>
+                <Baris l="Berangkat dari">{MODA[t.modaTetap || t.dari]?.[1] ?? labelDari(t.modaTetap || t.dari)}</Baris>
+                <Baris l="Tujuan">
+                  {rapiTujuan(t.tujuanTetap || t.tujuan || "—")}
+                  {tujuanBeda && <em className="pl2-ganti">Berubah</em>}
+                </Baris>
+              </>
+            )}
+            <Baris l="Tanggal pulang">{t.tanggalTetap ? tgl(t.tanggalTetap) : "Belum ditetapkan"}</Baris>
+            {t.jam && <Baris l="Jam berangkat">{t.jam.replace(":", ".")} WIB</Baris>}
+            {t.maskapai && <Baris l="Maskapai / armada">{t.maskapai}</Baris>}
+            {t.nomorPerjalanan && <Baris l="No. perjalanan">{t.nomorPerjalanan}</Baris>}
+            {t.kodeBooking && (
+              <Baris l="Kode booking" kode>
+                {t.kodeBooking}
+              </Baris>
+            )}
+            {t.jadwal && <Baris l="Keterangan">{t.jadwal}</Baris>}
+          </dl>
+        </div>
       ) : (
-        <p className="pl-muted">Tanggal dan jam pulang belum ditetapkan. Akan muncul di sini setelah panitia memprosesnya.</p>
+        !gagal && <p className="pl2-belum">Jadwal pulang belum ditetapkan. Tanggal dan jam akan muncul di sini setelah panitia memprosesnya.</p>
       )}
 
-      <dl className="pl-dl">
-        <dt>Penumpang</dt>
-        <dd>
+      {t.catatanAdmin && (
+        <p className="pl2-infopanitia">
+          <b>Info dari panitia</b>
+          {t.catatanAdmin}
+        </p>
+      )}
+
+      <dl className="pl2-dl">
+        <Baris l="Moda">{MODA[t.dari]?.[0] ?? labelDari(t.dari)}</Baris>
+        <Baris l="Berangkat dari">{MODA[t.dari]?.[1] ?? labelDari(t.dari)}</Baris>
+        <Baris l="Tujuan">{rapiTujuan(t.tujuan || "—")}</Baris>
+        <Baris l="Tanggal diajukan">{tgl(t.tanggal)}</Baris>
+        <Baris l="Penumpang">
           {t.gelar} {t.namaKtp}
-        </dd>
-        {t.tanggalLahir && (
-          <>
-            <dt>Tanggal lahir</dt>
-            <dd>{new Date(t.tanggalLahir + "T00:00:00+07:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</dd>
-          </>
-        )}
-        <dt>NIK</dt>
-        <dd>{t.nik || "—"}</dd>
-        {t.catatanAdmin && (
-          <>
-            <dt>Info dari panitia</dt>
-            <dd>{t.catatanAdmin}</dd>
-          </>
-        )}
+        </Baris>
+        {t.tanggalLahir && <Baris l="Tanggal lahir">{new Date(t.tanggalLahir + "T00:00:00+07:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</Baris>}
+        <Baris l="NIK">{t.nik || "—"}</Baris>
       </dl>
+
+      {ubah && (
+        <button className="pl2-ubah" onClick={ubah}>
+          Ubah data tiket
+        </button>
+      )}
     </div>
   );
 }
@@ -411,8 +397,8 @@ function Pengumuman({ info }: { info: { judul: string; teks: string } }) {
   const baris = (t: string) =>
     t.split(/(\*\*[^*]+\*\*)/).map((x, i) => (x.startsWith("**") && x.endsWith("**") ? <b key={i}>{x.slice(2, -2)}</b> : x));
   return (
-    <aside className="pl-info pl-umum" role="note">
-      <b className="pl-umum__judul">
+    <aside className="pl2-umum" role="note">
+      <b className="pl2-umum__judul">
         <Ikon d="M3 10v4h3l6 4V6L6 10zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12" />
         {info.judul}
       </b>
@@ -636,14 +622,6 @@ function Ikon({ d }: { d: string }) {
   );
 }
 
-function Avatar({ nama }: { nama: string }) {
-  return (
-    <span className="pl-avatar" aria-hidden="true">
-      {inisial(nama) || "?"}
-    </span>
-  );
-}
-
 export default function PulangApp() {
   const [muat, setMuat] = useState(true);
   const [akun, setAkun] = useState<Akun | null>(null);
@@ -653,6 +631,8 @@ export default function PulangApp() {
   const [ok, setOk] = useState("");
   const [info, setInfo] = useState<{ judul: string; teks: string } | null>(null);
   const [galat, setGalat] = useState("");
+  const [slotKeluar, setSlotKeluar] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlotKeluar(document.getElementById("pl-head-aksi")), []);
 
   async function segarkan() {
     setMuat(true);
@@ -683,42 +663,52 @@ export default function PulangApp() {
   if (galat) return <p className="aspirasi__err">{galat}</p>;
   if (!akun) return <Gerbang selesai={segarkan} />;
 
+  const tombolKeluar = slotKeluar
+    ? createPortal(
+        <button className="pl2-keluar" onClick={keluar} aria-label="Keluar" title="Keluar">
+          <Ikon d="M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10" />
+        </button>,
+        slotKeluar,
+      )
+    : null;
+  const AKSI: [typeof panel, string, string][] = [
+    ["profil", "Profil", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"],
+    ["pin", "Ganti PIN", "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2"],
+    ["cabang", "Cabang", "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-3.6 3.1-6 7-6s7 2.4 7 6M16 4.5a3.5 3.5 0 0 1 0 6.5M22 20c0-2.8-1.7-4.8-4.2-5.6"],
+  ];
+
   return (
-    <div className="pl-grid">
-      <div className="pl-hero">
-        <div className="pl-hero__top">
-          <Avatar nama={akun.nama} />
-          <div className="pl-hero__info">
+    <div className="pl-grid pl2">
+      {tombolKeluar}
+      <div className="pl2-profil">
+        <div className="pl2-profil__atas">
+          <span className="pl2-avatar" aria-hidden="true">
+            {inisial(akun.nama) || "?"}
+          </span>
+          <div className="pl2-profil__nama">
             <b>{akun.nama}</b>
             <span>{akun.cabang}</span>
           </div>
-          <span className="pl-chip">{akun.status}</span>
+          <span className="pl2-chip">{akun.status}</span>
         </div>
-        <div className="pl-hero__row">
-          <Ikon d="M3 21V9l9-6 9 6v12M9 21v-7h6v7" />
+        <div className="pl2-profil__inap">
+          <Ikon d="M3 21V10l9-6 9 6v11M9 21v-6h6v6" />
           <span>
             {akun.penginapan}
             {akun.kamar && <> · Kamar {akun.kamar}</>}
           </span>
         </div>
       </div>
-      <nav className="pl-aksi" aria-label="Menu akun">
-        <button onClick={() => setPanel(panel === "profil" ? null : "profil")} className={panel === "profil" ? "is-on" : ""}>
-          <Ikon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
-          Profil
-        </button>
-        <button onClick={() => setPanel(panel === "pin" ? null : "pin")} className={panel === "pin" ? "is-on" : ""}>
-          <Ikon d="M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2" />
-          PIN
-        </button>
-        <button onClick={() => setPanel(panel === "cabang" ? null : "cabang")} className={panel === "cabang" ? "is-on" : ""}>
-          <Ikon d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-3.6 3.1-6 7-6s7 2.4 7 6M16 4.5a3.5 3.5 0 0 1 0 6.5M22 20c0-2.8-1.7-4.8-4.2-5.6" />
-          Cabang
-        </button>
-        <button onClick={keluar}>
-          <Ikon d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />
-          Keluar
-        </button>
+
+      <nav className="pl2-aksi" aria-label="Menu akun">
+        {AKSI.map(([k, l, d]) => (
+          <button key={k} onClick={() => setPanel(panel === k ? null : k)} className={panel === k ? "is-on" : ""} aria-pressed={panel === k}>
+            <span>
+              <Ikon d={d} />
+            </span>
+            {l}
+          </button>
+        ))}
       </nav>
       {ok && <p className="pl-info">{ok}</p>}
       {panel === "profil" && (
@@ -745,21 +735,16 @@ export default function PulangApp() {
 
       {info && (
         <>
-          <h2 className="pl-sec">Pengumuman</h2>
+          <h2 className="pl2-sec">Pengumuman</h2>
           <Pengumuman info={info} />
         </>
       )}
 
-      <h2 className="pl-sec">Tiket Kepulangan</h2>
+      <h2 className="pl2-sec">Tiket kepulangan</h2>
 
-      {tiket && !edit && <Status t={tiket} />}
-      {tiket && !edit && tiket.bisaUbah && (
-        <button className="btn btn--outline-green" onClick={() => setEdit(true)}>
-          Ubah data tiket
-        </button>
-      )}
+      {tiket && !edit && <Status t={tiket} ubah={tiket.bisaUbah ? () => setEdit(true) : undefined} />}
       {!tiket && !edit && (
-        <div className="pl-card pl-cta">
+        <div className="pl2-kartu pl-cta">
           <span className="pl-cta__ic" aria-hidden="true"><Ikon d="M2 16l20-7-6 12-3-5-5-1zM13 16l9-7" /></span>
           <p className="pl-muted">Kamu belum mengajukan tiket kepulangan. Ajukan kalau kamu membutuhkannya. Data NIK baru diminta di langkah berikutnya.</p>
           <button className="btn" onClick={() => setEdit(true)}>
@@ -779,23 +764,22 @@ export default function PulangApp() {
         />
       )}
 
-      <div className="pl-bantuan pl-bantuan--dua">
-        <div>
+      <h2 className="pl2-sec">Butuh bantuan?</h2>
+      <div className="pl2-bantuan">
+        <a href={waTiket(`Halo Kak Mahdalena, saya ${akun.nama} (${akun.cabang}) ingin bertanya soal tiket kepulangan.`)} target="_blank" rel="noopener noreferrer">
           <span>
-            <b>Soal tiket kepulangan</b>
-            <br />
-            Jadwal, rute, atau perubahan rencana pulang.
+            <b>Kak Mahdalena</b>
+            Jadwal, rute, atau perubahan rencana pulang
           </span>
-          <TombolTiket pesan={`Halo Kak Mahdalena, saya ${akun.nama} (${akun.cabang}) ingin bertanya soal tiket kepulangan.`} />
-        </div>
-        <div>
+          <Ikon d="M9 6l6 6-6 6" />
+        </a>
+        <a href={waUmar(`Halo Kak Umar, saya ${akun.nama} (${akun.cabang}) ada kendala soal akun.`)} target="_blank" rel="noopener noreferrer">
           <span>
-            <b>Soal akun</b>
-            <br />
-            Lupa PIN, salah nama, atau ganti cabang.
+            <b>Umar</b>
+            Lupa PIN, salah nama, atau ganti cabang
           </span>
-          <TombolUmar pesan={`Halo Kak Umar, saya ${akun.nama} (${akun.cabang}) ada kendala soal akun.`} />
-        </div>
+          <Ikon d="M9 6l6 6-6 6" />
+        </a>
       </div>
     </div>
   );

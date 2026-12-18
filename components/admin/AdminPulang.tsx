@@ -132,6 +132,7 @@ async function post(body: unknown) {
   return j;
 }
 
+const UBAH_KOSONG = { status: "", modaTetap: "", tujuanTetap: "", tanggalTetap: "", jam: "", maskapai: "", nomorPerjalanan: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" };
 const F_KOSONG = { blokir: "", kelompok: "", q: "", dari: "", tujuan: "", tanggal: "", status: "", peserta: "", badko: "", cabang: "", penginapan: "", catatan: "" };
 
 function unduh(nama: string, rows: (string | number)[][]) {
@@ -155,7 +156,7 @@ export default function AdminPulang() {
   const [log, setLog] = useState<string[]>([]);
   const [f, setF] = useState(F_KOSONG);
   const [pilih, setPilih] = useState<Set<string>>(new Set());
-  const [ubah, setUbah] = useState({ status: "", modaTetap: "", tujuanTetap: "", tanggalTetap: "", jam: "", maskapai: "", nomorPerjalanan: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" });
+  const [ubah, setUbah] = useState(UBAH_KOSONG);
   const [pesan, setPesan] = useState("");
   const [pakaiNik, setPakaiNik] = useState(false);
   const [formAkun, setFormAkun] = useState(false);
@@ -284,7 +285,7 @@ export default function AdminPulang() {
     if (!confirm(`Terapkan perubahan ke ${was.length} peserta?`)) return;
     const j = await post({ aksi: "ubah", was, ubah: isi });
     setPesan(`${j.n} tiket diperbarui.`);
-    setUbah({ status: "", modaTetap: "", tujuanTetap: "", tanggalTetap: "", jam: "", maskapai: "", nomorPerjalanan: "", kodeBooking: "", jadwal: "", alasan: "", catatanAdmin: "" });
+    setUbah(UBAH_KOSONG);
     muat();
   }
 
@@ -1076,83 +1077,119 @@ export default function AdminPulang() {
           </section>
 
           {pilih.size > 0 && (
-            <div className="pd-massal">
-              <div className="pd-massal__h">
-                <b>{pilih.size} dipilih</b>
-                <button className="pd-link" onClick={() => setPilih(new Set())}>
-                  Batal pilih
-                </button>
-                <label className="pd-massal__st">
-                  Status peserta:
-                  <select
-                    value=""
-                    onChange={(e) => {
-                      ubahStatusPeserta(e.target.value);
-                      e.target.value = "";
-                    }}
-                  >
-                    <option value="">Ubah ke…</option>
-                    {STATUS_PESERTA.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <span className="pd-massal__kel">
-                  Tandai:
-                  <button onClick={() => tandai("amanah")}>Tim Amanah</button>
-                  <button onClick={() => tandai("koalisi")}>Koalisi</button>
+            <div className="pd-massal2" role="region" aria-label="Ubah peserta terpilih">
+              <div className="pd-massal2__h">
+                <div className="pd-massal2__n">
+                  <i>{pilih.size}</i>
+                  <b>peserta dipilih</b>
+                  <button className="pd-massal2__batal" onClick={() => setPilih(new Set())}>
+                    Batal pilih
+                  </button>
+                </div>
+                <div className="pd-massal2__aksi">
+                  <span>Tandai</span>
+                  <button className="is-hijau" onClick={() => tandai("amanah")}>Tim Amanah</button>
+                  <button className="is-pink" onClick={() => tandai("koalisi")}>Koalisi</button>
                   <button onClick={() => tandai("")}>Hapus tanda</button>
-                </span>
-                <span className="pd-massal__kel">
+                  <em aria-hidden="true" />
                   <button onClick={() => blokir(true)}>Blokir</button>
                   <button onClick={() => blokir(false)}>Buka blokir</button>
-                </span>
-                <button className="pd-link pd-link--merah" onClick={hapusPilih}>
-                  Hapus akun
-                </button>
+                  <button className="is-merah" onClick={hapusPilih}>Hapus akun</button>
+                </div>
               </div>
-              <div className="pd-massal__f">
-                <select value={ubah.status} onChange={(e) => setUbah((v) => ({ ...v, status: e.target.value }))}>
-                  <option value="">Ubah status…</option>
-                  {STATUS_TIKET.map((s) => (
-                    <option key={s} value={s}>
-                      {labelStatus(s)}
-                    </option>
-                  ))}
-                </select>
-                <label className="pd-lbl">
-                  Moda ditetapkan
-                  <select value={ubah.modaTetap} onChange={(e) => setUbah((v) => ({ ...v, modaTetap: e.target.value }))}>
-                    <option value="">Sesuai pengajuan</option>
-                    {TITIK_BERANGKAT.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
+
+              <div className="pd-massal2__isi">
+                <div className="pd-massal2__grup">
+                  <h3>Status</h3>
+                  <label>
+                    Ubah status ke
+                    <select value={ubah.status} onChange={(e) => setUbah((v) => ({ ...v, status: e.target.value }))}>
+                      <option value="">Tidak diubah</option>
+                      {STATUS_TIKET.map((s) => (
+                        <option key={s} value={s}>
+                          {labelStatus(s)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Alasan ditolak atau batal
+                    <input placeholder="Wajib jika ditolak/batal" value={ubah.alasan} onChange={(e) => setUbah((v) => ({ ...v, alasan: e.target.value }))} />
+                  </label>
+                  <label>
+                    Status peserta
+                    <select
+                      value=""
+                      onChange={(e) => {
+                        ubahStatusPeserta(e.target.value);
+                        e.target.value = "";
+                      }}
+                    >
+                      <option value="">Tidak diubah</option>
+                      {STATUS_PESERTA.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <div className="pd-massal2__grup pd-massal2__grup--lebar">
+                  <h3>Kepulangan yang ditetapkan</h3>
+                  <div className="pd-massal2__g4">
+                    <label>
+                      Moda
+                      <select value={ubah.modaTetap} onChange={(e) => setUbah((v) => ({ ...v, modaTetap: e.target.value }))}>
+                        <option value="">Sesuai pengajuan</option>
+                        {TITIK_BERANGKAT.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Tujuan
+                      <input placeholder="Sesuai pengajuan" value={ubah.tujuanTetap} onChange={(e) => setUbah((v) => ({ ...v, tujuanTetap: e.target.value }))} />
+                    </label>
+                    <label>
+                      Tanggal pulang
+                      <input type="date" value={ubah.tanggalTetap} onChange={(e) => setUbah((v) => ({ ...v, tanggalTetap: e.target.value }))} />
+                    </label>
+                    <label>
+                      Jam (WIB)
+                      <input type="time" value={ubah.jam} onChange={(e) => setUbah((v) => ({ ...v, jam: e.target.value }))} />
+                    </label>
+                    <label>
+                      Maskapai / armada
+                      <input placeholder="Contoh: Garuda" value={ubah.maskapai} onChange={(e) => setUbah((v) => ({ ...v, maskapai: e.target.value }))} />
+                    </label>
+                    <label>
+                      No. penerbangan / kapal / bus
+                      <input placeholder="Contoh: GA 123" value={ubah.nomorPerjalanan} onChange={(e) => setUbah((v) => ({ ...v, nomorPerjalanan: e.target.value }))} />
+                    </label>
+                    <label className="pd-massal2__dua">
+                      Kode booking
+                      <input placeholder="Contoh: ABC123" value={ubah.kodeBooking} onChange={(e) => setUbah((v) => ({ ...v, kodeBooking: e.target.value }))} />
+                    </label>
+                  </div>
+                </div>
+                <label className="pd-massal2__info">
+                  Info untuk peserta
+                  <input placeholder="Titik kumpul, jam berangkat dari asrama, dll. Tampil di dashboard peserta" value={ubah.catatanAdmin} onChange={(e) => setUbah((v) => ({ ...v, catatanAdmin: e.target.value }))} />
                 </label>
-                <label className="pd-lbl">
-                  Tujuan ditetapkan
-                  <input placeholder="Kosongkan jika sama" value={ubah.tujuanTetap} onChange={(e) => setUbah((v) => ({ ...v, tujuanTetap: e.target.value }))} />
-                </label>
-                <label className="pd-lbl">
-                  Tanggal pulang
-                  <input type="date" value={ubah.tanggalTetap} onChange={(e) => setUbah((v) => ({ ...v, tanggalTetap: e.target.value }))} />
-                </label>
-                <label className="pd-lbl">
-                  Jam (WIB)
-                  <input type="time" value={ubah.jam} onChange={(e) => setUbah((v) => ({ ...v, jam: e.target.value }))} />
-                </label>
-                <input placeholder="Maskapai / armada" value={ubah.maskapai} onChange={(e) => setUbah((v) => ({ ...v, maskapai: e.target.value }))} />
-                <input placeholder="No. penerbangan / kapal / bus" value={ubah.nomorPerjalanan} onChange={(e) => setUbah((v) => ({ ...v, nomorPerjalanan: e.target.value }))} />
-                <input placeholder="Kode booking" value={ubah.kodeBooking} onChange={(e) => setUbah((v) => ({ ...v, kodeBooking: e.target.value }))} />
-                <input placeholder="Alasan (jika ditolak/batal)" value={ubah.alasan} onChange={(e) => setUbah((v) => ({ ...v, alasan: e.target.value }))} />
-                <input placeholder="Info untuk peserta (titik kumpul, dll.)" value={ubah.catatanAdmin} onChange={(e) => setUbah((v) => ({ ...v, catatanAdmin: e.target.value }))} />
-                <button className="pd-btn" onClick={terapkan}>
-                  Terapkan
-                </button>
+              </div>
+
+              <div className="pd-massal2__kaki">
+                <span>Kolom yang dikosongkan tidak akan diubah.</span>
+                <div>
+                  <button className="pd-massal2__reset" onClick={() => setUbah(UBAH_KOSONG)}>
+                    Reset
+                  </button>
+                  <button className="pd-massal2__ok" onClick={terapkan}>
+                    Terapkan ke {pilih.size} peserta
+                  </button>
+                </div>
               </div>
             </div>
           )}

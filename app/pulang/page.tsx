@@ -20,9 +20,10 @@ export default async function PulangPage() {
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></svg>
           </span>
           <div>
-            <h1 className="pl-head__t">Dashboard Peserta</h1>
+            <h1 className="pl-head__t">Dashboard peserta</h1>
             <span className="pl-brand">Munas KOHATI XXVI · Bandar Lampung</span>
           </div>
+          <div id="pl-head-aksi" className="pl-head__aksi" />
         </div>
       </header>
       <section className="pl-body">
