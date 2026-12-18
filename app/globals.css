@@ -1526,6 +1526,59 @@ button.pd-batang__b:hover .pd-batang__l { color: #2f7a35; }
 .pd-tabel--v2 thead input[type=checkbox] { accent-color: #2f7a35; }
 .pd-card, .pd-batang, .pd-alur, .pd-amanah:not(.is-on) { border-color: #d3dad6 !important; box-shadow: 0 1px 2px rgba(20,40,25,.05); }
 
+/* ===== Laporan transportasi (halaman cetak) ===== */
+.lp { max-width: 960px; margin: 0 auto; padding: 48px 40px 64px; background: #fff; color: #17202a; font-family: var(--body); font-size: 14px; min-height: 100vh; }
+.lp-pesan { padding: 40px; text-align: center; color: #6b7480; font-family: var(--body); }
+.lp-alat { position: fixed; top: 16px; right: 16px; z-index: 5; }
+.lp-alat button { font: inherit; font-size: 14px; font-weight: 700; color: #fff; background: #2f7a35; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+.lp-kepala { border-bottom: 2px solid #17202a; padding-bottom: 18px; margin-bottom: 26px; }
+.lp-kepala h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 6px; }
+.lp-kepala__sub { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: #4b5560; font-size: 14px; }
+.lp-filter { display: inline-block; margin-top: 10px; border: 1.5px solid #2f7a35; color: #2f7a35; font-weight: 700; font-size: 13px; border-radius: 6px; padding: 3px 10px; }
+.lp-sec { margin-bottom: 30px; }
+.lp-sec h2 { font-size: 19px; font-weight: 800; margin: 0 0 14px; }
+.lp-sec h2 small { font-size: 15px; font-weight: 500; color: #6b7480; margin-left: 6px; }
+.lp-bar { display: flex; gap: 2px; height: 10px; border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+.lp-bar i { display: block; min-width: 4px; }
+.lp-kartu { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.lp-kartu > div { border: 1px solid #dfe3e8; border-radius: 12px; padding: 14px 16px; }
+.lp-kartu span { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 14px; }
+.lp-kartu span i { width: 10px; height: 10px; border-radius: 3px; }
+.lp-kartu b { display: block; font-size: 34px; font-weight: 800; line-height: 1.1; margin: 6px 0 4px; }
+.lp-kartu p { margin: 0; color: #6b7480; font-size: 13px; line-height: 1.45; }
+.lp-ket { color: #6b7480; font-size: 12.5px; margin: 10px 0 0; line-height: 1.5; }
+.lp-tab { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; border-bottom: 2px solid #2f7a35; }
+.lp-tab button { font: inherit; font-size: 14px; font-weight: 600; background: #fff; color: #17202a; border: 1px solid #d6dbe0; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.lp-tab button span { font-weight: 500; color: #6b7480; margin-left: 4px; }
+.lp-tab button.is-on { background: #1f5d2a; border-color: #1f5d2a; color: #fff; }
+.lp-tab button.is-on span { color: #d8f0da; }
+.lp-tab button:disabled { opacity: .45; cursor: default; }
+.lp-tabel { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
+.lp-tabel th { background: #e9f3ea; text-align: left; font-weight: 700; padding: 9px 8px; border-bottom: 1px solid #c9dccb; vertical-align: bottom; }
+.lp-tabel td { padding: 9px 8px; border-bottom: 1px solid #e3e7eb; vertical-align: top; }
+.lp-tabel td b { font-weight: 700; }
+.lp-tabel td small { display: block; color: #6b7480; font-size: 12.5px; margin-top: 2px; }
+.lp-no { text-align: right; color: #4b5560; width: 34px; }
+.lp-tgl { white-space: nowrap; }
+.lp-tgl i { font-style: normal; color: #9aa3ab; }
+.lp-cat { color: #4b5560; max-width: 180px; }
+.lp-st { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 2px 8px; background: #eef1f4; color: #4b5560; white-space: nowrap; }
+.lp-st[data-s="Terdaftar"] { background: #fdf3d8; color: #8a5a00; }
+.lp-st[data-s="Terverifikasi"] { background: #e6efff; color: #1d5fd1; }
+.lp-st[data-s="Diproses"] { background: #f1eafe; color: #7344d1; }
+.lp-st[data-s="Tiket Terbit"] { background: #e5f3e6; color: #2f7a35; }
+.lp-st[data-s="Berangkat"] { background: #e2f5f5; color: #13716f; }
+@media (max-width: 720px) { .lp { padding: 24px 14px; } .lp-kartu { grid-template-columns: 1fr 1fr; } .lp-tabel { font-size: 12.5px; } }
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .lp { padding: 0; max-width: none; min-height: 0; }
+  .lp-alat, .lp-tab button:not(.is-on) { display: none; }
+  .lp-tab { border-bottom-width: 1.5px; }
+  .lp-tabel tr { break-inside: avoid; }
+  .lp-tabel thead { display: table-header-group; }
+  .lp-bar, .lp-kartu span i, .lp-tabel th, .lp-st, .lp-tab button.is-on { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
 /* ===== MODE GELAP (otomatis) ===== */
 .pd-gelap { background:#1d211f; color:#dae7df; }
 .pd-gelap .pd-top { background:#161616; border-bottom:1px solid #353b38; }

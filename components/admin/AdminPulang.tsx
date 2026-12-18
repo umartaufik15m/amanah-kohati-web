@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { FormAkunBaru, FormTiketAdmin } from "./FormAdmin";
+import { saring } from "@/lib/admin-saring";
 import { BADKO_CABANG, PENGINAPAN, PENGINAPAN_LAIN, STATUS_PESERTA, STATUS_TIKET, TITIK_BERANGKAT, labelStatus } from "@/lib/pulang-data";
 
 type Tiket = {
@@ -234,23 +235,7 @@ export default function AdminPulang() {
   }, []);
 
 
-  const dasarTanpaTgl = useMemo(() => {
-    const q = f.q.toLowerCase();
-    return data.filter((r) => {
-      const t = r.tiket;
-      if (q && !`${r.nama} ${r.wa} ${waTampil(r.wa)} ${r.cabang} ${r.penginapan ?? ""} ${r.kamar ?? ""} ${t?.namaKtp ?? ""} ${t?.tujuan ?? ""} ${t?.tujuanTetap ?? ""} ${t?.kodeBooking ?? ""}`.toLowerCase().includes(q)) return false;
-      if (f.blokir && !r.diblokir) return false;
-      if (f.kelompok && (f.kelompok === "__bukan" ? !!r.kelompok : r.kelompok !== f.kelompok)) return false;
-      if (f.peserta && r.status !== f.peserta) return false;
-      if (f.badko && r.badko !== f.badko) return false;
-      if (f.cabang && r.cabang !== f.cabang) return false;
-      if (f.penginapan && (f.penginapan === PENGINAPAN_LAIN ? !r.penginapan.startsWith(PENGINAPAN_LAIN) : r.penginapan !== f.penginapan)) return false;
-      if (f.catatan && !t?.catatan) return false;
-      if (f.dari && modaEf(t) !== f.dari) return false;
-      if (f.tujuan && !tujuanEf(t).toLowerCase().includes(f.tujuan.toLowerCase())) return false;
-      return true;
-    });
-  }, [data, f.q, f.blokir, f.kelompok, f.peserta, f.badko, f.cabang, f.penginapan, f.catatan, f.dari, f.tujuan]);
+  const dasarTanpaTgl = useMemo(() => saring(data, f), [data, f.q, f.blokir, f.kelompok, f.peserta, f.badko, f.cabang, f.penginapan, f.catatan, f.dari, f.tujuan]); // eslint-disable-line react-hooks/exhaustive-deps
   const dasar = useMemo(() => (f.tanggal ? dasarTanpaTgl.filter((r) => tglEfektif(r.tiket) === f.tanggal) : dasarTanpaTgl), [dasarTanpaTgl, f.tanggal]);
 
   const tampil = useMemo(() => {
@@ -1030,7 +1015,13 @@ export default function AdminPulang() {
                     </label>
                   </div>
                 </details>
-                <button className="pd-transport" onClick={() => eksporPdf(pakaiNik, true)}>
+                <button
+                  className="pd-transport"
+                  onClick={() => {
+                    const q = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== "status") as [string, string][]);
+                    window.open(`/admin/laporan${q.size ? `?${q}` : ""}`, "_blank", "noopener");
+                  }}
+                >
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> PDF transportasi
                 </button>
               </div>
