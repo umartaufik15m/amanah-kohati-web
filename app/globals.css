@@ -1517,6 +1517,8 @@ button.pd-batang__b:hover .pd-batang__l { color: #2f7a35; }
 .pd-pil:hover { background: #d7ecd9; }
 .pd-pil--abu { background: #eef1f4; color: #5b6670; cursor: default; }
 
+.pd-jdw__hari tr.pd-jdw__badko td { background: #f7f9f8; color: #5f6a63 !important; font-size: 11.5px; font-weight: 700 !important; text-transform: uppercase; letter-spacing: .03em; padding: 6px 12px; text-decoration: none; }
+
 /* ===== Admin terang: latar lebih gelap biar kartu kontras ===== */
 .pd { background: #dde3e0; }
 .pd-top { background: #fff; }
@@ -1754,6 +1756,7 @@ button.pd-batang__b:hover .pd-batang__l { color: #2f7a35; }
 .pd-gelap .pd-pil { color:#96d99b; background:#1d2d1e; }
 .pd-gelap .pd-pil:hover { background:#263b28; }
 .pd-gelap .pd-pil--abu { background:#1e2227; color:#9fa9b2; }
+.pd-gelap .pd-jdw__hari tr.pd-jdw__badko td { background:#1a1e1c; color:#a5aea8 !important; }
 .pd-gelap { background:#2f3432; }
 .pd-gelap .pd-top { background:#161616; }
 .pd-gelap .pd-tabel--v2 thead th { background:#1e2120 !important; color:#a5aea8 !important; border-bottom:1px solid #373c39 !important; }
