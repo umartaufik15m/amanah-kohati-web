@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { FormAkunBaru, FormTiketAdmin } from "./FormAdmin";
 import { BADKO_CABANG, PENGINAPAN, PENGINAPAN_LAIN, STATUS_PESERTA, STATUS_TIKET, TITIK_BERANGKAT, labelStatus } from "@/lib/pulang-data";
 
@@ -210,6 +210,7 @@ export default function AdminPulang() {
   const [formTiket, setFormTiket] = useState<Baris | null>(null);
   const [urut, setUrut] = useState<"tanggal" | "nama" | "cabang" | "baru">("tanggal");
   const [info, setInfo] = useState({ aktif: true, judul: "", teks: "" });
+  const kalRef = useRef<HTMLDetailsElement>(null);
 
   async function muat() {
     setSt("muat");
@@ -881,31 +882,69 @@ export default function AdminPulang() {
           </div>
 
           <section className="pd-card pd-card--data">
-            <div className="pd-atasan">
-              <div className="pd-stik" role="tablist" aria-label="Status tiket">
-                {TAB.map(([k, l]) => (
-                  <button key={k || "semua"} role="tab" aria-selected={f.status === k} data-st={k || "semua"} className={f.status === k ? "is-on" : ""} onClick={() => setF((v) => ({ ...v, status: k }))}>
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d={k === "" ? "M4 6h16M4 12h16M4 18h16" : (IKON_STATUS[k === "__belum" ? "" : k] ?? IKON_STATUS[""])} />
-                    </svg>
-                    {l}
-                    <span>{nTab(k)}</span>
-                  </button>
-                ))}
+            <div className="pd-stik" role="tablist" aria-label="Status tiket">
+              {TAB.map(([k, l]) => (
+                <button key={k || "semua"} role="tab" aria-selected={f.status === k} data-st={k || "semua"} className={`${f.status === k ? "is-on" : ""} ${nTab(k) === 0 && f.status !== k ? "is-nol" : ""}`} onClick={() => setF((v) => ({ ...v, status: k }))}>
+                  {l} <span>{nTab(k)}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="pd-tglbar">
+              <span className="pd-tglbar__l">Tanggal pulang</span>
+              <button className={`pd-tglbar__semua ${!f.tanggal ? "is-on" : ""}`} onClick={() => setF((v) => ({ ...v, tanggal: "" }))}>
+                Semua
+              </button>
+              <div className="pd-tglbar__isi">
+                {hitTgl.map(([k], i) => {
+                  const d = new Date(k + "T00:00:00+07:00");
+                  const blnBaru = i === 0 || hitTgl[i - 1][0].slice(0, 7) !== k.slice(0, 7);
+                  return (
+                    <Fragment key={k}>
+                      {blnBaru && <span className="pd-tglbar__bln">{d.toLocaleDateString("id-ID", { month: "short" })}</span>}
+                      <button className={`pd-hari ${f.tanggal === k ? "is-on" : ""}`} onClick={() => setF((v) => ({ ...v, tanggal: v.tanggal === k ? "" : k }))} aria-pressed={f.tanggal === k} title={d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}>
+                        <small>{d.toLocaleDateString("id-ID", { weekday: "short" })}</small>
+                        <b>{d.getDate()}</b>
+                      </button>
+                    </Fragment>
+                  );
+                })}
               </div>
-              <Kalender tanggal={hitTgl.map(([k]) => k)} pilih={f.tanggal} ubah={(t) => setF((v) => ({ ...v, tanggal: t }))} />
+              <details className="pd-kalpop" ref={kalRef}>
+                <summary aria-label="Buka kalender" title="Buka kalender">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+                </summary>
+                <Kalender
+                  tanggal={hitTgl.map(([k]) => k)}
+                  pilih={f.tanggal}
+                  ubah={(t) => {
+                    setF((v) => ({ ...v, tanggal: t }));
+                    kalRef.current?.removeAttribute("open");
+                  }}
+                />
+              </details>
             </div>
 
             <div className="pd-alat">
               <span className="pd-jml">
                 <b>{tampil.length}</b> peserta
+                {f.status && (
+                  <button className="pd-pil" onClick={() => setF((v) => ({ ...v, status: "" }))} aria-label="Hapus filter status">
+                    {TAB.find(([k]) => k === f.status)?.[1]} <i>×</i>
+                  </button>
+                )}
+                {f.tanggal && (
+                  <button className="pd-pil" onClick={() => setF((v) => ({ ...v, tanggal: "" }))} aria-label="Hapus filter tanggal">
+                    {new Date(f.tanggal + "T00:00:00+07:00").toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" })} <i>×</i>
+                  </button>
+                )}
+                {nFilter > 0 && (
+                  <span className="pd-pil pd-pil--abu">+{nFilter} filter</span>
+                )}
                 {Object.values(f).some(Boolean) && (
-                  <>
-                    {" · "}
-                    <button className="pd-link" onClick={() => setF(F_KOSONG)}>
-                      Reset filter
-                    </button>
-                  </>
+                  <button className="pd-link" onClick={() => setF(F_KOSONG)}>
+                    Reset
+                  </button>
                 )}
               </span>
               <div className="pd-alat__r">

@@ -1489,6 +1489,34 @@ button.pd-batang__b:hover .pd-batang__l { color: #2f7a35; }
 .pd-kal__semua.is-on { border-color: #2f7a35; color: #2f7a35; background: #f1f8f1; }
 @media (max-width: 700px) { .pd-kal { flex: 1 1 100%; } }
 
+/* ===== Status chip + strip tanggal + pil filter ===== */
+.pd-card--data > .pd-stik { padding: 16px; border-bottom: 1px solid #e3e8e5; }
+.pd-stik button { font-weight: 500; padding: 9px 14px; }
+.pd-stik button span { font-weight: 800; opacity: 1; font-size: 14px; margin-left: 4px; }
+.pd-stik button.is-nol { opacity: .55; }
+.pd-tglbar { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #e3e8e5; position: relative; }
+.pd-tglbar__l { font-size: 14px; font-weight: 600; color: #5f6a63; white-space: nowrap; }
+.pd-tglbar__semua { font: inherit; font-size: 15px; font-weight: 700; height: 52px; padding: 0 18px; border-radius: 10px; border: 1px solid #d6ddd9; background: #fff; color: #17221b; cursor: pointer; flex: none; }
+.pd-tglbar__semua.is-on { border-color: #2f7a35; color: #2f7a35; background: #f1f8f1; }
+.pd-tglbar__isi { display: flex; align-items: center; gap: 8px; overflow-x: auto; flex: 1; scrollbar-width: thin; padding: 2px; }
+.pd-tglbar__bln { font-size: 13px; font-weight: 600; color: #8a948e; padding: 0 4px 0 6px; flex: none; }
+.pd-hari { flex: none; width: 52px; height: 52px; border-radius: 10px; border: 1px solid #d6ddd9; background: #fff; display: grid; place-content: center; gap: 0; cursor: pointer; font: inherit; color: #17221b; line-height: 1.1; }
+.pd-hari small { font-size: 11px; color: #6b766f; }
+.pd-hari b { font-size: 18px; font-weight: 800; }
+.pd-hari:hover { border-color: #9fcfa4; }
+.pd-hari.is-on { background: #2f7a35; border-color: #2f7a35; color: #fff; }
+.pd-hari.is-on small { color: #d8f0da; }
+.pd-kalpop { position: relative; margin-left: auto; flex: none; }
+.pd-kalpop summary { list-style: none; width: 44px; height: 44px; border-radius: 10px; border: 1px solid #d6ddd9; background: #fff; display: grid; place-items: center; cursor: pointer; color: #39434c; }
+.pd-kalpop summary::-webkit-details-marker { display: none; }
+.pd-kalpop[open] summary { background: #f1f8f1; border-color: #2f7a35; color: #2f7a35; }
+.pd-kalpop .pd-kal { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; box-shadow: 0 12px 30px rgba(20,40,25,.15); width: 272px; }
+.pd-jml { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pd-pil { font: inherit; font-size: 14px; font-weight: 600; color: #2f7a35; background: #e8f4e9; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+.pd-pil i { font-style: normal; font-size: 15px; line-height: 1; opacity: .8; }
+.pd-pil:hover { background: #d7ecd9; }
+.pd-pil--abu { background: #eef1f4; color: #5b6670; cursor: default; }
+
 /* ===== Admin terang: latar lebih gelap biar kartu kontras ===== */
 .pd { background: #dde3e0; }
 .pd-top { background: #fff; }
@@ -1713,6 +1741,19 @@ button.pd-batang__b:hover .pd-batang__l { color: #2f7a35; }
 .pd-gelap .pd-kal__g button.is-ada:hover { background:#263c28; }
 .pd-gelap .pd-kal__semua { border:1px solid #3b413e; background:#161616; color:#bec7cf; }
 .pd-gelap .pd-kal__semua.is-on { color:#96d99b; background:#192519; }
+.pd-gelap .pd-card--data > .pd-stik { border-bottom:1px solid #353b38; }
+.pd-gelap .pd-tglbar { border-bottom:1px solid #353b38; }
+.pd-gelap .pd-tglbar__l { color:#a5aea8; }
+.pd-gelap .pd-tglbar__semua { border:1px solid #3b413e; background:#161616; color:#e2ece5; }
+.pd-gelap .pd-tglbar__semua.is-on { color:#96d99b; background:#192519; }
+.pd-gelap .pd-hari { border:1px solid #3b413e; background:#161616; color:#e2ece5; }
+.pd-gelap .pd-hari small { color:#9aa49e; }
+.pd-gelap .pd-hari:hover { border-color:#435b46; }
+.pd-gelap .pd-kalpop summary { border:1px solid #3b413e; background:#161616; color:#bec7cf; }
+.pd-gelap .pd-kalpop[open] summary { background:#192519; color:#96d99b; }
+.pd-gelap .pd-pil { color:#96d99b; background:#1d2d1e; }
+.pd-gelap .pd-pil:hover { background:#263b28; }
+.pd-gelap .pd-pil--abu { background:#1e2227; color:#9fa9b2; }
 .pd-gelap { background:#2f3432; }
 .pd-gelap .pd-top { background:#161616; }
 .pd-gelap .pd-tabel--v2 thead th { background:#1e2120 !important; color:#a5aea8 !important; border-bottom:1px solid #373c39 !important; }
