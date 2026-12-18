@@ -18,6 +18,7 @@ type Tiket = {
   kodeBooking?: string;
   jadwal?: string;
   tanggalTetap?: string;
+  tanggalLahir?: string;
   jam?: string;
   nomorPerjalanan?: string;
   modaTetap?: string;
@@ -249,10 +250,10 @@ export default function AdminPulang() {
     if (!was.length) return;
     if (!confirm(`Unduh ${was.length} data LENGKAP dengan NIK?\nKirim hanya ke kontak resmi maskapai, jangan ke grup WA.`)) return;
     const j = await post({ aksi: "ekspor", was });
-    const rows: (string | number)[][] = [["No", "Sapaan", "Nama sesuai KTP", "NIK", "No WA", "Moda diajukan", "Tujuan diajukan", "Moda ditetapkan", "Tujuan ditetapkan", "Tanggal diajukan", "Tanggal pulang (ditetapkan)", "Jam (WIB)", "Cabang", "Badko", "Status peserta", "Penginapan", "Kamar", "Status tiket", "Maskapai/armada", "No. perjalanan", "Kode booking", "Keterangan", "Catatan peserta"]];
+    const rows: (string | number)[][] = [["No", "Sapaan", "Nama sesuai KTP", "Tanggal lahir", "NIK", "No WA", "Moda diajukan", "Tujuan diajukan", "Moda ditetapkan", "Tujuan ditetapkan", "Tanggal diajukan", "Tanggal pulang (ditetapkan)", "Jam (WIB)", "Cabang", "Badko", "Status peserta", "Penginapan", "Kamar", "Status tiket", "Maskapai/armada", "No. perjalanan", "Kode booking", "Keterangan", "Catatan peserta"]];
     (j.data as Baris[]).forEach((r, i) => {
       const t = r.tiket;
-      rows.push([i + 1, t?.gelar ?? "", t?.namaKtp ?? r.nama, teks(t?.nik ?? ""), teks(waTampil(r.wa)), t ? dariSingkat(t.dari) : "", t?.tujuan ?? "", t?.modaTetap ? dariSingkat(t.modaTetap) : "", t?.tujuanTetap ?? "", t?.tanggal ?? "", t?.tanggalTetap ?? "", t?.jam ?? "", r.cabang, r.badko, r.status, r.penginapan, r.kamar, labelStatus(t?.status) || "Belum isi", t?.maskapai ?? "", t?.nomorPerjalanan ?? "", t?.kodeBooking ?? "", t?.jadwal ?? "", t?.catatan ?? ""]);
+      rows.push([i + 1, t?.gelar ?? "", t?.namaKtp ?? r.nama, t?.tanggalLahir ?? "", teks(t?.nik ?? ""), teks(waTampil(r.wa)), t ? dariSingkat(t.dari) : "", t?.tujuan ?? "", t?.modaTetap ? dariSingkat(t.modaTetap) : "", t?.tujuanTetap ?? "", t?.tanggal ?? "", t?.tanggalTetap ?? "", t?.jam ?? "", r.cabang, r.badko, r.status, r.penginapan, r.kamar, labelStatus(t?.status) || "Belum isi", t?.maskapai ?? "", t?.nomorPerjalanan ?? "", t?.kodeBooking ?? "", t?.jadwal ?? "", t?.catatan ?? ""]);
     });
     unduh(`manifest-kepulangan-${new Date().toISOString().slice(0, 10)}.csv`, rows);
     muat();
@@ -386,12 +387,12 @@ export default function AdminPulang() {
     const tabel = (rows: Baris[], startY: number, tanpaModa: boolean) => {
       const kol: Kol[] = [
         { judul: "No", lebar: 9, isi: (_r, i) => i + 1, kanan: true },
-        { judul: "Badko", lebar: 32, isi: (r) => latin1(r.badko.replace(/^Kohati Badko /, "")), tebal: true },
+        { judul: "Badko", lebar: denganNik ? 27 : 32, isi: (r) => latin1(r.badko.replace(/^Kohati Badko /, "")), tebal: true },
         { judul: "Cabang", lebar: 30, isi: (r) => latin1(r.cabang.replace(/^Kohati (HMI )?Cabang /, "")) },
         { judul: "Nama", lebar: 40, isi: (r) => latin1(namaLaporan(r)) },
-        ...(denganNik ? [{ judul: "NIK", lebar: 30, isi: (r: Baris) => r.tiket?.nik || "-" }] : []),
+        ...(denganNik ? [{ judul: "Tgl lahir", lebar: 22, isi: (r: Baris) => tg(r.tiket?.tanggalLahir) || "-" }, { judul: "NIK", lebar: 30, isi: (r: Baris) => r.tiket?.nik || "-" }] : []),
         ...(tanpaModa ? [] : [{ judul: "Moda", lebar: 17, isi: (r: Baris) => modaSaja(r.tiket) }]),
-        { judul: "Rute", lebar: 40, isi: (r) => (r.tiket ? latin1(tujuanEf(r.tiket)) || "-" : "-") },
+        { judul: "Rute", lebar: denganNik ? 30 : 40, isi: (r) => (r.tiket ? latin1(tujuanEf(r.tiket)) || "-" : "-") },
         { judul: "Tgl diajukan", lebar: 22, isi: (r) => tg(r.tiket?.tanggal) || "-" },
         { judul: "Tgl ditetapkan", lebar: 23, isi: (r) => (r.tiket?.tanggalTetap ? tg(r.tiket.tanggalTetap) : "Belum"), tetap: true },
         { judul: "Catatan dari peserta", isi: (r) => latin1(r.tiket?.catatan ?? "") || "-" },

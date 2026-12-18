@@ -118,6 +118,7 @@ export type Tiket = {
   tanggal: string; // YYYY-MM-DD
   namaKtp: string;
   gelar: string;
+  tanggalLahir?: string; // YYYY-MM-DD
   nik: string; // terenkripsi
   catatan: string;
   status: StatusTiket;
@@ -371,6 +372,7 @@ export function validasiTiket(b: Record<string, unknown>) {
   const tanggal = bersih(b.tanggal, 10);
   const namaKtp = bersih(b.namaKtp, 80);
   const gelar = bersih(b.gelar, 4);
+  const tanggalLahir = bersih(b.tanggalLahir, 10);
   const nik = String(b.nik ?? "").replace(/\D/g, "");
   const catatan = bersih(b.catatan, 300);
   if (!TITIK_BERANGKAT.some((t) => t.id === dari)) return { galat: "Pilih titik keberangkatan." };
@@ -378,9 +380,10 @@ export function validasiTiket(b: Record<string, unknown>) {
   if (dari !== "lainnya" && !/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return { galat: "Tanggal pulang wajib diisi." };
   if (namaKtp.length < 3) return { galat: "Nama sesuai KTP wajib diisi." };
   if (!(GELAR as readonly string[]).includes(gelar)) return { galat: "Pilih sapaan (Nn/Ny/Tn)." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggalLahir) || tanggalLahir < "1940-01-01" || tanggalLahir > "2015-12-31") return { galat: "Tanggal lahir wajib diisi dengan benar." };
   if (!/^\d{16}$/.test(nik)) return { galat: "NIK harus 16 digit angka." };
   if (b.setuju !== true) return { galat: "Centang persetujuan penggunaan data." };
-  return { data: { dari, tujuan, tanggal, namaKtp, gelar, nik, catatan } };
+  return { data: { dari, tujuan, tanggal, namaKtp, gelar, tanggalLahir, nik, catatan } };
 }
 
 /** Admin mengisi / mengubah tiket atas nama peserta. NIK boleh kosong (dipertahankan bila sudah ada). Status & isian admin dipertahankan. */
@@ -392,6 +395,8 @@ export async function adminSimpanTiket(wa: string, b: Record<string, unknown>) {
   const tanggal = bersih(b.tanggal, 10);
   const namaKtp = bersih(b.namaKtp, 80);
   const gelar = (GELAR as readonly string[]).includes(String(b.gelar)) ? String(b.gelar) : "Nn";
+  const tl = bersih(b.tanggalLahir, 10);
+  const tanggalLahir = /^\d{4}-\d{2}-\d{2}$/.test(tl) ? tl : "";
   const nik = String(b.nik ?? "").replace(/\D/g, "");
   const catatan = bersih(b.catatan, 300);
   if (!TITIK_BERANGKAT.some((t) => t.id === dari)) return { galat: "Pilih moda / titik keberangkatan." };
@@ -402,13 +407,13 @@ export async function adminSimpanTiket(wa: string, b: Record<string, unknown>) {
   const lama = await getTiket(wa);
   const now = new Date().toISOString();
   const t: Tiket = lama
-    ? { ...lama, dari, tujuan, tanggal, namaKtp, gelar, catatan, nik: nik ? enkripNik(nik) : lama.nik, diperbarui: now }
-    : { dari, tujuan, tanggal, namaKtp, gelar, catatan, nik: nik ? enkripNik(nik) : "", status: "Terdaftar", dibuat: now, diperbarui: now };
+    ? { ...lama, dari, tujuan, tanggal, namaKtp, gelar, tanggalLahir: tanggalLahir || lama.tanggalLahir, catatan, nik: nik ? enkripNik(nik) : lama.nik, diperbarui: now }
+    : { dari, tujuan, tanggal, namaKtp, gelar, tanggalLahir: tanggalLahir || undefined, catatan, nik: nik ? enkripNik(nik) : "", status: "Terdaftar", dibuat: now, diperbarui: now };
   await redis([["HSET", K_TIKET, wa, JSON.stringify(t)]]);
   return { ok: true, baru: !lama };
 }
 
-export async function simpanTiket(wa: string, d: { dari: string; tujuan: string; tanggal: string; namaKtp: string; gelar: string; nik: string; catatan: string }) {
+export async function simpanTiket(wa: string, d: { dari: string; tujuan: string; tanggal: string; namaKtp: string; gelar: string; tanggalLahir: string; nik: string; catatan: string }) {
   const lama = await getTiket(wa);
   if (lama && !BISA_DIUBAH.includes(lama.status)) return { galat: `Tiket sudah berstatus "${lama.status}" dan tidak bisa diubah. Hubungi Kak Mahdalena (PIC tiket kepulangan).` };
   const now = new Date().toISOString();

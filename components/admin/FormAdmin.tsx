@@ -131,7 +131,7 @@ export function FormAkunBaru({ kirim, tutup, selesai }: { kirim: Kirim; tutup: (
   );
 }
 
-type TiketAwal = { dari?: string; tujuan?: string; tanggal?: string; namaKtp?: string; gelar?: string; catatan?: string; nik?: string } | null;
+type TiketAwal = { dari?: string; tujuan?: string; tanggal?: string; namaKtp?: string; gelar?: string; tanggalLahir?: string; catatan?: string; nik?: string } | null;
 
 export function FormTiketAdmin({ wa, nama, awal, kirim, tutup, selesai }: { wa: string; nama: string; awal: TiketAwal; kirim: Kirim; tutup: () => void; selesai: () => void }) {
   const [f, setF] = useState({
@@ -140,6 +140,7 @@ export function FormTiketAdmin({ wa, nama, awal, kirim, tutup, selesai }: { wa: 
     tanggal: awal?.tanggal ?? "",
     namaKtp: awal?.namaKtp ?? nama,
     gelar: awal?.gelar ?? "Nn",
+    tanggalLahir: awal?.tanggalLahir ?? "",
     nik: "",
     catatan: awal?.catatan ?? "",
   });
@@ -197,6 +198,10 @@ export function FormTiketAdmin({ wa, nama, awal, kirim, tutup, selesai }: { wa: 
             <input value={f.namaKtp} onChange={set("namaKtp")} required maxLength={80} />
           </label>
         </div>
+        <label>
+          Tanggal lahir
+          <input type="date" value={f.tanggalLahir} onChange={set("tanggalLahir")} min="1940-01-01" max="2015-12-31" />
+        </label>
         <label>
           NIK
           <input value={f.nik} onChange={set("nik")} inputMode="numeric" maxLength={16} placeholder={awal?.nik ? `Tersimpan ${awal.nik} · kosongkan bila tidak diubah` : "16 digit, boleh dikosongkan"} />

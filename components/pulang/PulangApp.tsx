@@ -10,6 +10,7 @@ type Tiket = {
   tujuan: string;
   tanggal: string;
   namaKtp: string;
+  tanggalLahir?: string;
   gelar: string;
   nik: string;
   catatan: string;
@@ -180,6 +181,7 @@ function FormTiket({ awal, akun, selesai, batal }: { awal: Tiket | null; akun: A
     tanggal: awal?.tanggal ?? "",
     namaKtp: awal?.namaKtp ?? akun.nama,
     gelar: awal?.gelar ?? "Nn",
+    tanggalLahir: awal?.tanggalLahir ?? "",
     nik: "",
     catatan: awal?.catatan ?? "",
     setuju: false,
@@ -261,6 +263,10 @@ function FormTiket({ awal, akun, selesai, batal }: { awal: Tiket | null; akun: A
           <input value={f.namaKtp} onChange={set("namaKtp")} required maxLength={80} />
         </label>
       </div>
+      <label>
+        Tanggal lahir
+        <input type="date" value={f.tanggalLahir} onChange={set("tanggalLahir")} min="1940-01-01" max="2015-12-31" required />
+      </label>
       <label>
         NIK (16 digit)
         <input inputMode="numeric" pattern="\d{16}" maxLength={16} value={f.nik} onChange={set("nik")} placeholder={awal?.nik ? `Tersimpan: ${awal.nik} — isi ulang untuk menyimpan perubahan` : ""} required />
@@ -382,6 +388,12 @@ function Status({ t }: { t: Tiket }) {
         <dd>
           {t.gelar} {t.namaKtp}
         </dd>
+        {t.tanggalLahir && (
+          <>
+            <dt>Tanggal lahir</dt>
+            <dd>{new Date(t.tanggalLahir + "T00:00:00+07:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</dd>
+          </>
+        )}
         <dt>NIK</dt>
         <dd>{t.nik || "—"}</dd>
         {t.catatanAdmin && (
