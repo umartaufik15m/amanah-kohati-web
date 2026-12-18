@@ -226,11 +226,12 @@ export default function AdminPulang() {
     const m = new Map<string, Baris[]>();
     for (const r of dasarTanpaTgl) {
       const t = r.tiket;
-      if (!t || t.status === "Ditolak" || t.status === "Batal") continue;
+      if (!t || (t.status !== "Tiket Terbit" && t.status !== "Berangkat")) continue;
       const k = tglEfektif(t);
       m.set(k, [...(m.get(k) ?? []), r]);
     }
-    for (const v of m.values()) v.sort((a, b) => `${modaEf(a.tiket)}|${a.nama}`.localeCompare(`${modaEf(b.tiket)}|${b.nama}`));
+    const kunci = (r: Baris) => `${r.tiket?.status === "Berangkat" ? 1 : 0}|${modaEf(r.tiket)}|${r.nama}`;
+    for (const v of m.values()) v.sort((a, b) => kunci(a).localeCompare(kunci(b)));
     return [...m.entries()].sort((a, b) => (a[0] || "9").localeCompare(b[0] || "9"));
   }, [dasarTanpaTgl]);
 
@@ -754,21 +755,30 @@ export default function AdminPulang() {
             />
           </section>
 
-          {daftarTanggal.length > 0 && (
+          {data.length > 0 && (
             <details className="pd-card pd-det pd-jadwal">
               <summary>
-                <b>Jadwal pulang per tanggal</b>
-                <span className="pd-muted">{daftarTanggal.length} tanggal</span>
+                <b className="pd-jadwal__judul">
+                  <span className="pd-jadwal__ikon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z" /><path d="M14 6v2M14 11v2M14 16v2" /></svg>
+                  </span>
+                  Jadwal pulang per tanggal
+                </b>
+                <span className="pd-muted">{daftarTanggal.length ? `${daftarTanggal.length} tanggal` : "belum ada"}</span>
               </summary>
               <p className="pd-muted" style={{ margin: "0 0 10px" }}>
-                Pakai tanggal yang ditetapkan admin; jika belum, tanggal yang diajukan. Tanpa tiket ditolak/batal.
+                Hanya tiket yang sudah terbit. Yang sudah dipulangkan dicoret.
               </p>
+              {!daftarTanggal.length && <p className="pd-muted pd-kosong2">Belum ada tiket yang terbit.</p>}
               <div className="pd-jdw">
                 {daftarTanggal.map(([tg, rows]) => (
                   <section key={tg || "kosong"} className="pd-jdw__hari">
                     <h3>
                       {tg ? new Date(tg + "T00:00:00+07:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" }) : "Tanpa tanggal"}
-                      <span>{rows.length} orang</span>
+                      <span>
+                        {rows.length} orang
+                        {rows.some((r) => r.tiket?.status === "Berangkat") && ` · ${rows.filter((r) => r.tiket?.status === "Berangkat").length} sudah pulang`}
+                      </span>
                     </h3>
                     <table>
                       <thead>
@@ -780,7 +790,7 @@ export default function AdminPulang() {
                       </thead>
                       <tbody>
                         {rows.map((r) => (
-                          <tr key={r.wa}>
+                          <tr key={r.wa} className={r.tiket?.status === "Berangkat" ? "is-pulang" : ""}>
                             <td>{r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}`.trim() : r.nama}</td>
                             <td>{r.cabang.replace(/^Kohati (HMI )?Cabang /, "")}</td>
                             <td>{namaModa(modaEf(r.tiket))}</td>
