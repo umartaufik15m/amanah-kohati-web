@@ -1385,6 +1385,32 @@ button.pd-batang__b:hover .pd-batang__l { color: #2f7a35; }
 
 .pd-cari input { background: transparent !important; }
 
+/* ===== Panel massal: laci samping kanan ===== */
+.pd-massal2 { left: auto; right: 14px; top: 96px; bottom: 14px; transform: none; width: 360px; max-height: none; display: flex; flex-direction: column; border-radius: 18px; font-size: 13px; overflow: hidden; }
+.pd-massal2__h { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 16px; }
+.pd-massal2__n b { font-size: 15px; }
+.pd-massal2__n i { width: 24px; height: 24px; font-size: 12px; }
+.pd-massal2__aksi { gap: 6px; }
+.pd-massal2__aksi > span { width: 100%; font-size: 12px; margin: 0; }
+.pd-massal2__aksi > em { display: none; }
+.pd-massal2__aksi button { font-size: 12.5px; padding: 5px 11px; }
+.pd-massal2__isi { flex: 1; overflow-y: auto; grid-template-columns: 1fr; gap: 12px; padding: 14px 16px; }
+.pd-massal2__grup { padding: 12px; gap: 10px; border-radius: 12px; }
+.pd-massal2__grup h3 { font-size: 13.5px; }
+.pd-massal2 label { font-size: 12px; gap: 5px; }
+.pd-massal2 input, .pd-massal2 select { font-size: 13px; min-height: 36px; padding: 7px 10px; border-radius: 8px; }
+.pd-massal2__g4 { grid-template-columns: 1fr 1fr; gap: 10px; }
+.pd-massal2__g4 > label:nth-child(1), .pd-massal2__g4 > label:nth-child(2), .pd-massal2__dua { grid-column: 1 / -1; }
+.pd-massal2__kaki { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 16px 14px; font-size: 12px; }
+.pd-massal2__kaki > div { display: grid; grid-template-columns: auto 1fr; }
+.pd-massal2__reset, .pd-massal2__ok { font-size: 13.5px; padding: 9px 14px; border-radius: 10px; }
+.pd-body > * { min-width: 0; }
+.pd-body:has(.pd-massal2) { padding-bottom: 40px; max-width: none; margin: 0; padding-left: 24px; padding-right: 388px; }
+@media (max-width: 900px) {
+  .pd-massal2 { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 75vh; }
+  .pd-body:has(.pd-massal2) { padding-right: 0; padding-bottom: 76vh; }
+}
+
 /* ===== Admin terang: latar lebih gelap biar kartu kontras ===== */
 .pd { background: #dde3e0; }
 .pd-top { background: #fff; }
