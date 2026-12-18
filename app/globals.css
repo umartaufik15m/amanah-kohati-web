@@ -1385,6 +1385,13 @@ button.pd-batang__b:hover .pd-batang__l { color: #2f7a35; }
 
 .pd-cari input { background: transparent !important; }
 
+/* ===== Admin terang: latar lebih gelap biar kartu kontras ===== */
+.pd { background: #dde3e0; }
+.pd-top { background: #fff; }
+.pd-tabel--v2 thead th { background: #f3f5f4 !important; color: #5f6a63 !important; font-weight: 600; border-bottom: 1px solid #e1e6e3 !important; }
+.pd-tabel--v2 thead input[type=checkbox] { accent-color: #2f7a35; }
+.pd-card, .pd-batang, .pd-alur, .pd-amanah:not(.is-on) { border-color: #d3dad6 !important; box-shadow: 0 1px 2px rgba(20,40,25,.05); }
+
 /* ===== MODE GELAP (otomatis) ===== */
 .pd-gelap { background:#1d211f; color:#dae7df; }
 .pd-gelap .pd-top { background:#161616; border-bottom:1px solid #353b38; }
@@ -1559,6 +1566,11 @@ button.pd-batang__b:hover .pd-batang__l { color: #2f7a35; }
 .pd-gelap .pd-tabel--v2 .pd-riwayat p { color:#abafb3 !important; }
 .pd-gelap .pd-tabel--v2 .pd-riwayat__cat { border-top-color:#474337 !important; }
 .pd-gelap .pd-massal2 input::placeholder { color:#8f9c94; }
+.pd-gelap { background:#2f3432; }
+.pd-gelap .pd-top { background:#161616; }
+.pd-gelap .pd-tabel--v2 thead th { background:#1e2120 !important; color:#a5aea8 !important; border-bottom:1px solid #373c39 !important; }
+.pd-gelap .pd-tabel--v2 thead input[type=checkbox] { accent-color:#96d99b; }
+.pd-gelap .pd-card, .pd-gelap .pd-batang, .pd-gelap .pd-alur, .pd-gelap .pd-amanah:not(.is-on) { border-color:#3d423f !important; }
 
 .pd-gelap { color-scheme: dark; }
 .pd-gelap .pd-modal { background: rgba(0,0,0,.6); }

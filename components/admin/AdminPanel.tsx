@@ -9,7 +9,7 @@ export default function AdminPanel() {
   };
 
   return (
-    <main className="pd pd-gelap">
+    <main className="pd">
       <header className="pd-top">
         <div className="pd-top__in">
           <div>
