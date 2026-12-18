@@ -33,8 +33,8 @@ export default function LaporanTransportasi({ f }: { f: Filter }) {
   }, [data, f]);
 
   const ST4: [string, string, string, string[]][] = [
-    ["terdaftar", "Terdaftar", "#e2b33c", ["Terdaftar"]],
-    ["diproses", "Diproses", "#3b7be0", ["Terverifikasi", "Diproses"]],
+    ["terdaftar", "Terdaftar", "#e2b33c", ["Terdaftar", "Terverifikasi"]],
+    ["diproses", "Diproses", "#3b7be0", ["Diproses"]],
     ["terbit", "Tiket terbit", "#4caf50", ["Tiket Terbit"]],
     ["pulang", "Sudah pulang", "#1f5d2a", ["Berangkat"]],
   ];
