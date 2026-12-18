@@ -153,7 +153,7 @@ export default function AdminPulang() {
     const q = f.q.toLowerCase();
     return data.filter((r) => {
       const t = r.tiket;
-      if (q && !`${r.nama} ${r.wa} ${waTampil(r.wa)} ${r.cabang} ${t?.namaKtp ?? ""} ${t?.tujuan ?? ""} ${t?.tujuanTetap ?? ""} ${t?.kodeBooking ?? ""}`.toLowerCase().includes(q)) return false;
+      if (q && !`${r.nama} ${r.wa} ${waTampil(r.wa)} ${r.cabang} ${r.penginapan ?? ""} ${r.kamar ?? ""} ${t?.namaKtp ?? ""} ${t?.tujuan ?? ""} ${t?.tujuanTetap ?? ""} ${t?.kodeBooking ?? ""}`.toLowerCase().includes(q)) return false;
       if (f.blokir && !r.diblokir) return false;
       if (f.kelompok && (f.kelompok === "__bukan" ? !!r.kelompok : r.kelompok !== f.kelompok)) return false;
       if (f.peserta && r.status !== f.peserta) return false;
@@ -607,7 +607,7 @@ export default function AdminPulang() {
         <>
           {!terbuka && <p className="pd-alert">Halaman /pulang masih tersembunyi untuk umum. Tambahkan env <b>PULANG_AKTIF = 1</b> di Vercel lalu Redeploy.</p>}
 
-          <div className="pd-bar">
+          <div className="pd-alat">
             <div className="pd-bar__l">
               <span className={`pd-dot ${buka ? "is-on" : ""}`} /> Pendaftaran akun {buka ? "dibuka" : "ditutup"}
             </div>
@@ -776,15 +776,47 @@ export default function AdminPulang() {
             </details>
           )}
 
+          <h2 className="pd-judul2">Peserta</h2>
           <section className="pd-card pd-card--data">
-            <div className="pd-filter">
+            <div className="pd-chips" role="tablist">
+              {TAB.map(([k, l]) => (
+                <button key={k || "semua"} role="tab" aria-selected={f.status === k} data-st={k || "semua"} className={f.status === k ? "is-on" : ""} onClick={() => setF((v) => ({ ...v, status: k }))}>
+                  {l} <span>{nTab(k)}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="pd-alat">
               <label className="pd-cari">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                   <circle cx="11" cy="11" r="7" />
                   <path d="M20 20l-3.5-3.5" />
                 </svg>
-                <input placeholder="Cari nama, WA, tujuan, kode booking" value={f.q} onChange={set("q")} />
+                <input placeholder="Cari nama, kota, kamar" value={f.q} onChange={set("q")} />
               </label>
+              <label className="pd-urut">
+                <span>Urut</span>
+                <select value={urut} onChange={(e) => setUrut(e.target.value as typeof urut)} aria-label="Urutkan">
+                  <option value="tanggal">Tanggal pulang</option>
+                  <option value="nama">Nama</option>
+                  <option value="cabang">Badko & cabang</option>
+                  <option value="baru">Daftar terbaru</option>
+                </select>
+              </label>
+              <span className="pd-jml">
+                <b>{tampil.length}</b> peserta
+                {Object.values(f).some(Boolean) && (
+                  <>
+                    {" · "}
+                    <button className="pd-link" onClick={() => setF(F_KOSONG)}>
+                      Reset filter
+                    </button>
+                  </>
+                )}
+              </span>
+            </div>
+
+            <div className="pd-alat pd-alat--filter">
               <select value={f.tanggal} onChange={set("tanggal")} aria-label="Tanggal pulang">
                 <option value="">Semua tanggal</option>
                 {opsi.tanggal.map(([k, n]) => (
@@ -850,49 +882,25 @@ export default function AdminPulang() {
               </details>
             </div>
 
-            <div className="pd-tabs" role="tablist">
-              {TAB.map(([k, l]) => (
-                <button key={k || "semua"} role="tab" aria-selected={f.status === k} className={f.status === k ? "is-on" : ""} onClick={() => setF((v) => ({ ...v, status: k }))}>
-                  {l} <span>{nTab(k)}</span>
+            <div className="pd-alat pd-alat--unduh">
+              <div className="pd-unduh">
+                <span className="pd-unduh__l">Unduh</span>
+                <button onClick={() => eksporPdf(pakaiNik, false)}>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> PDF ({pilih.size || tampil.length})
                 </button>
-              ))}
-            </div>
-
-            <div className="pd-tools">
-              <span className="pd-muted">
-                <b>{tampil.length}</b> peserta ditampilkan
-                {Object.values(f).some(Boolean) && (
-                  <>
-                    {" · "}
-                    <button className="pd-link" onClick={() => setF(F_KOSONG)}>
-                      Reset filter
-                    </button>
-                  </>
-                )}
-              </span>
-              <div className="pd-tools__r">
-                <select value={urut} onChange={(e) => setUrut(e.target.value as typeof urut)} aria-label="Urutkan">
-                  <option value="tanggal">Urut: tanggal pulang</option>
-                  <option value="nama">Urut: nama</option>
-                  <option value="cabang">Urut: badko & cabang</option>
-                  <option value="baru">Urut: daftar terbaru</option>
-                </select>
-                <button className="pd-btn" onClick={() => eksporPdf(pakaiNik, true)}>
-                  ⬇ PDF transportasi
+                <button onClick={eksporTanpaNik}>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> Laporan CSV
                 </button>
-                <button className="pd-btn pd-btn--ghost" onClick={() => eksporPdf(pakaiNik, false)}>
-                  ⬇ PDF ({pilih.size || tampil.length})
+                <button onClick={ekspor}>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> Manifest + NIK ({pilih.size || tampil.length})
                 </button>
-                <label className="pd-ceknik">
-                  <input type="checkbox" checked={pakaiNik} onChange={(e) => setPakaiNik(e.target.checked)} /> dengan NIK
+                <label className="pd-unduh__cek">
+                  <input type="checkbox" checked={pakaiNik} onChange={(e) => setPakaiNik(e.target.checked)} /> Sertakan NIK
                 </label>
-                <button className="pd-btn pd-btn--ghost" onClick={eksporTanpaNik}>
-                  ⬇ Laporan CSV
-                </button>
-                <button className="pd-btn pd-btn--ghost" onClick={ekspor}>
-                  ⬇ Manifest + NIK ({pilih.size || tampil.length})
-                </button>
               </div>
+              <button className="pd-transport" onClick={() => eksporPdf(pakaiNik, true)}>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> PDF transportasi
+              </button>
             </div>
 
             {pesan && <p className="pd-ok">{pesan}</p>}

@@ -1113,3 +1113,43 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .pd-titik > div { position: absolute; right: 0; top: calc(100% + 6px); z-index: 6; background: #fff; border: 1px solid #e3e8e5; border-radius: 10px; box-shadow: 0 10px 30px rgba(29,43,34,.14); padding: 6px; display: grid; min-width: 150px; }
 .pd-tabel--v2 .pd-titik > div button { border: 0; text-align: left; border-radius: 6px; padding: 8px 10px; font-weight: 500; }
 .pd-tabel--v2 .pd-titik > div button:hover { background: #f4f6f5; }
+
+/* ===== Toolbar peserta v2 ===== */
+.pd-judul2 { font-size: 26px; font-weight: 800; color: #17221b; margin: 28px 0 14px; letter-spacing: -0.01em; }
+.pd-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px; border-bottom: 1px solid #e3e8e5; }
+.pd-chips button { font: inherit; font-size: 14px; font-weight: 500; border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; background: #eef1f4; color: #39434c; transition: filter .15s; }
+.pd-chips button:hover { filter: brightness(.97); }
+.pd-chips button span { font-size: 12px; font-weight: 700; background: rgba(255,255,255,.75); border-radius: 999px; padding: 1px 8px; color: inherit; }
+.pd-chips button[data-st="__belum"] { background: #e7eaee; }
+.pd-chips button[data-st="Terdaftar"] { background: #fdf3d8; color: #8a5a00; }
+.pd-chips button[data-st="Terverifikasi"] { background: #e6efff; color: #1d5fd1; }
+.pd-chips button[data-st="Diproses"] { background: #f1eafe; color: #7344d1; }
+.pd-chips button[data-st="Tiket Terbit"] { background: #e5f3e6; color: #2f7a35; }
+.pd-chips button[data-st="Berangkat"] { background: #e2f5f5; color: #13716f; }
+.pd-chips button[data-st="Ditolak"] { background: #fde8e8; color: #c62828; }
+.pd-chips button[data-st="Batal"] { background: #eef1f4; color: #5b6670; }
+.pd-chips button.is-on { background: #2f7a35 !important; color: #fff !important; }
+.pd-chips button.is-on span { background: #fff; color: #2f7a35; }
+.pd-alat { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px 0; }
+.pd-alat .pd-cari { flex: 0 1 300px; min-height: 40px; }
+.pd-alat--filter { padding-top: 10px; }
+.pd-alat--filter select, .pd-urut select { font: inherit; font-size: 13px; padding: 8px 10px; border: 1px solid #d6ddd9; border-radius: 8px; background: #fff; color: #1d2b22; }
+.pd-urut { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #d6ddd9; border-radius: 8px; padding: 0 4px 0 12px; background: #fff; min-height: 40px; }
+.pd-urut span { color: #6b766f; font-size: 14px; }
+.pd-urut select { border: 0 !important; font-weight: 600; font-size: 14px; padding: 8px 6px; outline: none; }
+.pd-jml { font-size: 14px; color: #6b766f; }
+.pd-jml b { color: #17221b; }
+.pd-alat--unduh { padding-bottom: 14px; }
+.pd-unduh { display: inline-flex; flex-wrap: wrap; align-items: center; border: 1px solid #d6ddd9; border-radius: 10px; background: #fff; padding: 4px 6px; }
+.pd-unduh__l { font-size: 13px; font-weight: 600; color: #6b766f; padding: 0 10px; }
+.pd-unduh button { font: inherit; font-size: 14px; font-weight: 500; color: #17221b; background: none; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.pd-unduh button:hover { background: #f1f4f2; }
+.pd-unduh__cek { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #4f5c54; padding: 6px 12px; margin-left: 4px; border-left: 1px solid #e3e8e5; cursor: pointer; }
+.pd-unduh__cek input { width: 16px; height: 16px; accent-color: #2f7a35; }
+.pd-transport { font: inherit; font-size: 14px; font-weight: 700; color: #fff; background: #2f7a35; border: 0; border-radius: 10px; padding: 11px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.pd-transport:hover { background: #276a2c; }
+.pd-card--data > .pd-ok { margin: 10px 16px 0; }
+.pd-card--data .pd-scroll--tabel { margin-top: 0; border-top: 1px solid #e3e8e5; }
+.pd-card--data .pd-alat { justify-content: flex-start !important; }
+.pd-card--data .pd-alat > * { flex: 0 0 auto !important; margin-left: 0 !important; }
+.pd-card--data .pd-alat > .pd-cari { flex: 0 1 300px !important; }
