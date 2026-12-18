@@ -1070,3 +1070,46 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .pd-st__tip::after { left: auto; right: 100%; top: 50%; transform: translateY(-50%); border-top-color: transparent; border-right-color: #1d2b22; }
 .pd-st:hover .pd-st__tip, .pd-st:focus .pd-st__tip, .pd-st:focus-visible .pd-st__tip { transform: translate(0, -50%); }
 .pd-orang .pd-st__tip, .pd-st .pd-st__tip { color: #fff !important; display: block; font-size: 12px !important; }
+/* ===== tabel peserta v2 ===== */
+.pd-tabel--v2 th { text-transform: none; letter-spacing: 0; font-size: 13.5px; font-weight: 600; color: #5d6a62; padding: 14px 14px; background: #fafbfa; }
+.pd-tabel--v2 td { padding: 18px 14px; border-bottom: 1px solid #eef1ef; font-size: 14px; }
+.pd-tabel--v2 tbody tr td:first-child { box-shadow: none !important; }
+.pd-th-aksi { text-align: right !important; }
+.pd-psrt { display: flex; gap: 12px; align-items: flex-start; min-width: 230px; }
+.pd-psrt .pd-st { width: 26px; height: 26px; margin-top: 1px; }
+.pd-psrt .pd-st svg { width: 15px; height: 15px; }
+.pd-psrt__isi { display: grid; gap: 5px; }
+.pd-psrt__nama { font-size: 15.5px; font-weight: 700; color: #1d2b22; line-height: 1.3; }
+.pd-psrt__nama.pd-nama--amanah { color: #2f7a35; }
+.pd-psrt__nama.pd-nama--koalisi { color: #b04a70; }
+.pd-psrt__nama.pd-nama--blokir { color: #9aa39e; text-decoration: line-through; }
+.pd-psrt__baris { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; color: #4f5c54; }
+.pd-psrt__baris a { color: #2f7a35; text-decoration: none; letter-spacing: .02em; }
+.pd-psrt__baris a:hover { text-decoration: underline; }
+.pd-psrt__baris .pd-tag { font-size: 12px; padding: 2px 8px; border-radius: 6px; }
+.pd-lahir { font: inherit; font-size: 13px; color: #8a948e; border: 1px dashed #c9d1cc; border-radius: 6px; padding: 2px 6px; background: transparent; cursor: pointer; max-width: 150px; }
+.pd-lahir.is-isi { color: #1d2b22; border-style: solid; border-color: transparent; padding-left: 0; }
+.pd-lahir:hover, .pd-lahir:focus { border-color: #2f7a35; border-style: solid; outline: none; background: #fff; padding-left: 6px; }
+.pd-psrt__nik { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #8a948e; letter-spacing: .02em; }
+.pd-sel { display: grid; gap: 4px; min-width: 120px; }
+.pd-sel b { font-weight: 500; color: #1d2b22; font-size: 15px; }
+.pd-sel span { color: #6b766f; font-size: 13.5px; }
+.pd-jln { display: grid; gap: 6px; min-width: 260px; max-width: 380px; }
+.pd-jln small { font-size: 12px; font-weight: 600; color: #6b766f; }
+.pd-jln > b { font-size: 15px; font-weight: 700; color: #1d2b22; }
+.pd-jln > b i { font-style: normal; color: #8a948e; font-weight: 400; margin: 0 6px; }
+.pd-jln__aju { font-size: 13px; color: #6b766f; }
+.pd-riwayat { background: #fff4d6; border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; margin: 2px 0; }
+.pd-riwayat strong { font-size: 12.5px; color: #8a5a00; }
+.pd-riwayat p { margin: 0; font-size: 13.5px; color: #7a5b00; line-height: 1.4; }
+.pd-riwayat__cat { border-top: 1px dashed #e7cf8c; padding-top: 6px; margin-top: 2px !important; }
+.pd-tabel--v2 .pd-akan, .pd-tabel--v2 .pd-tetap { font-size: 14px; font-weight: 600; }
+.pd-tabel--v2 .pd-belumtetap { font-size: 13px; }
+.pd-aksi__in { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+.pd-tabel--v2 .pd-aksi button, .pd-titik summary { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid #d6ddd9; background: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; margin: 0; color: #1d2b22; }
+.pd-titik { position: relative; }
+.pd-titik summary { list-style: none; padding: 6px 10px; letter-spacing: 1px; }
+.pd-titik summary::-webkit-details-marker { display: none; }
+.pd-titik > div { position: absolute; right: 0; top: calc(100% + 6px); z-index: 6; background: #fff; border: 1px solid #e3e8e5; border-radius: 10px; box-shadow: 0 10px 30px rgba(29,43,34,.14); padding: 6px; display: grid; min-width: 150px; }
+.pd-tabel--v2 .pd-titik > div button { border: 0; text-align: left; border-radius: 6px; padding: 8px 10px; font-weight: 500; }
+.pd-tabel--v2 .pd-titik > div button:hover { background: #f4f6f5; }

@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { labelStatus } from "@/lib/pulang-data";
 import { isAdmin } from "@/lib/auth";
-import { bacaLog, getInfo, setInfo, catat, hapusPeserta, hapusSemuaNik, normalWa, pendaftaranDibuka, pulangSiap, pulangTerbuka, resetPin, semuaData, ubahAkun, setPendaftaran, ubahMassal, tandaiKelompok, adminSimpanTiket, daftarAkun, validasiAkun, setBlokir } from "@/lib/pulang";
+import { bacaLog, getInfo, setInfo, catat, hapusPeserta, hapusSemuaNik, normalWa, pendaftaranDibuka, pulangSiap, pulangTerbuka, resetPin, semuaData, ubahAkun, setPendaftaran, ubahMassal, tandaiKelompok, adminSimpanTiket, daftarAkun, validasiAkun, setBlokir, setTanggalLahir } from "@/lib/pulang";
 import { json } from "@/lib/pulang-api";
 
 export const dynamic = "force-dynamic";
@@ -84,6 +84,12 @@ export async function POST(req: Request) {
       for (const w of was) await hapusPeserta(w);
       await catat(`hapus ${was.length} peserta`);
       return json({ ok: true });
+    case "tanggalLahir": {
+      if (was.length !== 1) return json({ error: "Data tidak valid." }, 400);
+      const g = await setTanggalLahir(was[0], String(b.tanggal ?? ""));
+      if (g) return json({ error: g }, 400);
+      return json({ ok: true });
+    }
     case "blokir": {
       const n = await setBlokir(was, !!b.nilai);
       await catat(`${b.nilai ? "blokir" : "buka blokir"} ${n} akun`);

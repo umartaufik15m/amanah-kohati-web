@@ -413,6 +413,16 @@ export async function adminSimpanTiket(wa: string, b: Record<string, unknown>) {
   return { ok: true, baru: !lama };
 }
 
+/** Admin mengisi tanggal lahir saja (tiket harus sudah ada). */
+export async function setTanggalLahir(wa: string, tanggal: string) {
+  if (tanggal && (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal) || tanggal < "1940-01-01" || tanggal > "2015-12-31")) return "Tanggal lahir tidak valid.";
+  const t = await getTiket(wa);
+  if (!t) return "Peserta belum punya tiket.";
+  t.tanggalLahir = tanggal || undefined;
+  await redis([["HSET", K_TIKET, wa, JSON.stringify(t)]]);
+  return null;
+}
+
 export async function simpanTiket(wa: string, d: { dari: string; tujuan: string; tanggal: string; namaKtp: string; gelar: string; tanggalLahir: string; nik: string; catatan: string }) {
   const lama = await getTiket(wa);
   if (lama && !BISA_DIUBAH.includes(lama.status)) return { galat: `Tiket sudah berstatus "${lama.status}" dan tidak bisa diubah. Hubungi Kak Mahdalena (PIC tiket kepulangan).` };

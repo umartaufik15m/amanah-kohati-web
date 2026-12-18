@@ -61,6 +61,13 @@ function StatusIkon({ s }: { s?: string }) {
   );
 }
 
+const waSpasi = (wa: string) => {
+  const n = "0" + wa.replace(/^62/, "");
+  return n.replace(/^(\d{4})(\d{4})(\d+)$/, "$1 $2 $3");
+};
+const nikSpasi = (n: string) => (n.length >= 8 ? `${n.slice(0, 4)} •••• •••• ${n.slice(-4)}` : n);
+const tujuanRingkas = (t: string) => t.split(",")[0].replace(/\s+[—–-]\s+/, " ").trim();
+
 const KEL_LABEL: Record<string, string> = { amanah: "Tim Amanah", koalisi: "Koalisi" };
 const dariSingkat = (id: string) => ({ pesawat: "Radin Inten", kapal: "Bakauheni", bus: "Rajabasa", travel: "Travel", lainnya: "Lainnya" })[id] ?? id;
 const tglPendek = (d: string) => (d ? new Date(d + "T00:00:00+07:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : "-");
@@ -529,6 +536,22 @@ export default function AdminPulang() {
     muat();
   }
 
+  async function simpanLahir(wa: string, tanggal: string) {
+    try {
+      await post({ aksi: "tanggalLahir", was: [wa], tanggal });
+      setData((d) => d.map((x) => (x.wa === wa && x.tiket ? { ...x, tiket: { ...x.tiket, tanggalLahir: tanggal } } : x)));
+      setPesan("Tanggal lahir disimpan.");
+    } catch (e) {
+      alert((e as Error).message);
+    }
+  }
+
+  async function blokirSatu(r: Baris, nilai: boolean) {
+    if (!confirm(nilai ? `Blokir akun ${r.nama}?` : `Buka blokir akun ${r.nama}?`)) return;
+    await post({ aksi: "blokir", was: [r.wa], nilai });
+    muat();
+  }
+
   async function blokir(nilai: boolean) {
     if (!pilih.size) return;
     if (!confirm(nilai ? `Blokir ${pilih.size} akun? Mereka tidak bisa masuk lagi sampai blokir dibuka.` : `Buka blokir ${pilih.size} akun?`)) return;
@@ -875,112 +898,135 @@ export default function AdminPulang() {
             {pesan && <p className="pd-ok">{pesan}</p>}
 
             <div className="pd-scroll pd-scroll--tabel">
-              <table className="pd-tabel">
+              <table className="pd-tabel pd-tabel--v2">
                 <thead>
                   <tr>
                     <th className="pd-cek">
                       <input type="checkbox" checked={semuaTerpilih} onChange={() => setPilih(semuaTerpilih ? new Set() : new Set(tampil.map((r) => r.wa)))} aria-label="Pilih semua yang ditampilkan" />
                     </th>
                     <th>Peserta</th>
-                    <th>Cabang</th>
+                    <th>Asal</th>
                     <th>Perjalanan</th>
                     <th>Penginapan</th>
-                    <th>NIK</th>
-                    <th aria-label="Aksi" />
+                    <th className="pd-th-aksi">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {tampil.map((r) => (
-                    <tr key={r.wa} className={pilih.has(r.wa) ? "is-pilih" : ""} data-s={r.tiket?.status ?? "belum"}>
-                      <td className="pd-cek">
-                        <input
-                          type="checkbox"
-                          checked={pilih.has(r.wa)}
-                          onChange={() =>
-                            setPilih((s) => {
-                              const n = new Set(s);
-                              n.has(r.wa) ? n.delete(r.wa) : n.add(r.wa);
-                              return n;
-                            })
-                          }
-                        />
-                      </td>
-                      <td>
-                        <div className="pd-orang">
-                          <div className="pd-namabaris">
-                            <b className={`${r.kelompok ? `pd-nama--${r.kelompok}` : ""} ${r.diblokir ? "pd-nama--blokir" : ""}`} title={r.diblokir ? "Diblokir" : r.kelompok ? KEL_LABEL[r.kelompok] : undefined}>
-                              {r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}`.trim() : r.nama}
-                            </b>
-                            <StatusIkon s={r.tiket?.status} />
+                  {tampil.map((r) => {
+                    const t = r.tiket;
+                    const ditetapkan = !!t && (!!t.modaTetap || !!t.tujuanTetap);
+                    return (
+                      <tr key={r.wa} className={pilih.has(r.wa) ? "is-pilih" : ""} data-s={t?.status ?? "belum"}>
+                        <td className="pd-cek">
+                          <input
+                            type="checkbox"
+                            checked={pilih.has(r.wa)}
+                            onChange={() =>
+                              setPilih((s) => {
+                                const n = new Set(s);
+                                n.has(r.wa) ? n.delete(r.wa) : n.add(r.wa);
+                                return n;
+                              })
+                            }
+                          />
+                        </td>
+                        <td>
+                          <div className="pd-psrt">
+                            <StatusIkon s={t?.status} />
+                            <div className="pd-psrt__isi">
+                              <b className={`pd-psrt__nama ${r.kelompok ? `pd-nama--${r.kelompok}` : ""} ${r.diblokir ? "pd-nama--blokir" : ""}`} title={r.diblokir ? "Diblokir" : r.kelompok ? KEL_LABEL[r.kelompok] : undefined}>
+                                {t ? `${t.gelar} ${t.namaKtp}`.trim() : r.nama}
+                              </b>
+                              <div className="pd-psrt__baris">
+                                <a href={`https://wa.me/${r.wa}`} target="_blank" rel="noopener noreferrer">
+                                  {waSpasi(r.wa)}
+                                </a>
+                                <em className="pd-tag">{r.status}</em>
+                                {r.diblokir && <em className="pd-tag pd-tag--blokir">Diblokir</em>}
+                              </div>
+                              {t && (
+                                <div className="pd-psrt__baris">
+                                  <span>Lahir</span>
+                                  <input
+                                    type="date"
+                                    className={`pd-lahir ${t.tanggalLahir ? "is-isi" : ""}`}
+                                    defaultValue={t.tanggalLahir ?? ""}
+                                    min="1940-01-01"
+                                    max="2015-12-31"
+                                    title="Klik untuk mengisi tanggal lahir"
+                                    onBlur={(e) => e.target.value !== (t.tanggalLahir ?? "") && simpanLahir(r.wa, e.target.value)}
+                                    onChange={(e) => e.target.value && e.target.value.length === 10 && simpanLahir(r.wa, e.target.value)}
+                                  />
+                                </div>
+                              )}
+                              {t?.nik && <div className="pd-psrt__nik">NIK {nikSpasi(t.nik)}</div>}
+                            </div>
                           </div>
-                          <span>
-                            <a href={`https://wa.me/${r.wa}`} target="_blank" rel="noopener noreferrer">
-                              {waTampil(r.wa)}
-                            </a>
-                            <em className="pd-tag">{r.status}</em>
-                            {r.diblokir && <em className="pd-tag pd-tag--blokir">Diblokir</em>}
-                          </span>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="pd-orang">
-                          <b className="pd-norm">{r.cabang.replace(/^Kohati (HMI )?Cabang /, "")}</b>
-                          <span>{r.badko.replace(/^Kohati Badko /, "Badko ")}</span>
-                        </div>
-                      </td>
-                      <td>
-                        {r.tiket ? (
-                          <div className="pd-orang">
-                            {r.tiket.modaTetap || r.tiket.tujuanTetap ? (
-                              <>
-                                <b className="pd-norm">
-                                  {dariSingkat(modaEf(r.tiket))} → {tujuanEf(r.tiket) || "-"}
-                                </b>
-                                <span className="pd-ganti">
-                                  Diajukan: {dariSingkat(r.tiket.dari)} → {r.tiket.tujuan || "-"}, {tglPendek(r.tiket.tanggal)}
+                        </td>
+                        <td>
+                          <div className="pd-sel">
+                            <b>{r.cabang.replace(/^Kohati (HMI )?Cabang /, "")}</b>
+                            <span>{r.badko.replace(/^Kohati Badko /, "Badko ")}</span>
+                          </div>
+                        </td>
+                        <td>
+                          {t ? (
+                            <div className="pd-jln">
+                              <small>{ditetapkan ? "Rute ditetapkan" : "Rute diajukan"}</small>
+                              <b>
+                                {dariSingkat(modaEf(t))} <i>→</i> {tujuanRingkas(tujuanEf(t)) || "-"}
+                              </b>
+                              {(ditetapkan || t.catatan) && (
+                                <div className="pd-riwayat">
+                                  <strong>{ditetapkan ? "Riwayat pengajuan" : "Catatan peserta"}</strong>
+                                  {ditetapkan && (
+                                    <p>
+                                      Diajukan: {dariSingkat(t.dari)} → {tujuanRingkas(t.tujuan) || "-"}
+                                      {t.tanggal && `, ${tglPendek(t.tanggal)}`}
+                                    </p>
+                                  )}
+                                  {t.catatan && <p className={ditetapkan ? "pd-riwayat__cat" : ""}>“{t.catatan}”</p>}
+                                </div>
+                              )}
+                              {!ditetapkan && t.tanggal && <span className="pd-jln__aju">Diajukan {tglPendek(t.tanggal)}</span>}
+                              {t.tanggalTetap ? (
+                                <span className={t.status === "Berangkat" ? "pd-tetap" : "pd-akan"}>
+                                  {t.status === "Berangkat" ? "✓ Sudah dipulangkan" : "Akan dipulangkan"} {tglPendek(t.tanggalTetap)}
+                                  {t.jam && ` · ${t.jam.replace(":", ".")}`}
                                 </span>
-                              </>
-                            ) : (
-                              <>
-                                <b className="pd-norm">
-                                  {dariSingkat(r.tiket.dari)} → {r.tiket.tujuan || "-"}
-                                </b>
-                                <span>Diajukan {tglPendek(r.tiket.tanggal)}</span>
-                              </>
-                            )}
-                            {r.tiket.tanggalTetap ? (
-                              <span className={r.tiket.status === "Berangkat" ? "pd-tetap" : "pd-akan"}>
-                                {r.tiket.status === "Berangkat" ? "✓ Sudah dipulangkan" : "Akan dipulangkan"} {tglPendek(r.tiket.tanggalTetap)}
-                                {r.tiket.jam && ` · ${r.tiket.jam.replace(":", ".")}`}
-                                {r.tiket.nomorPerjalanan && ` · ${r.tiket.nomorPerjalanan}`}
-                              </span>
-                            ) : (
-                              <span className="pd-belumtetap">Tanggal pulang belum ditetapkan</span>
-                            )}
-                            {(r.tiket.maskapai || r.tiket.kodeBooking) && <span>{[r.tiket.maskapai, r.tiket.kodeBooking].filter(Boolean).join(" · ")}</span>}
-                            {r.tiket.jadwal && <span>{r.tiket.jadwal}</span>}
-                            {r.tiket.catatan && <div className="pd-catatan">💬 {r.tiket.catatan}</div>}
+                              ) : (
+                                <span className="pd-belumtetap">Tanggal pulang belum ditetapkan</span>
+                              )}
+                              {(t.maskapai || t.nomorPerjalanan || t.kodeBooking) && <span className="pd-jln__aju">{[t.maskapai, t.nomorPerjalanan, t.kodeBooking].filter(Boolean).join(" · ")}</span>}
+                            </div>
+                          ) : (
+                            <span className="pd-muted">Belum isi tiket</span>
+                          )}
+                        </td>
+                        <td>
+                          <div className="pd-sel">
+                            <b>{r.penginapan}</b>
+                            <span>{r.kamar ? `Kamar ${r.kamar}` : "–"}</span>
                           </div>
-                        ) : (
-                          <span className="pd-muted">Belum isi tiket</span>
-                        )}
-                      </td>
-                      <td>
-                        <div className="pd-orang">
-                          <b className="pd-norm">{r.penginapan}</b>
-                          <span>{r.kamar ? `Kamar ${r.kamar}` : "–"}</span>
-                        </div>
-                      </td>
-                      <td className="pd-mono">{r.tiket?.nik || "–"}</td>
-                      <td className="pd-aksi">
-                        <button className={r.tiket ? "" : "pd-aksi--isi"} onClick={() => setFormTiket(r)}>
-                          {r.tiket ? "Tiket" : "Isi tiket"}
-                        </button>
-                        <button onClick={() => ubahKamar(r)}>Edit</button>
-                        <button onClick={() => resetPin(r)}>Reset PIN</button>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="pd-aksi">
+                          <div className="pd-aksi__in">
+                            <button className={t ? "" : "pd-aksi--isi"} onClick={() => setFormTiket(r)}>
+                              {t ? "Tiket" : "Isi tiket"}
+                            </button>
+                            <button onClick={() => ubahKamar(r)}>Edit</button>
+                            <details className="pd-titik">
+                              <summary aria-label="Aksi lain">•••</summary>
+                              <div>
+                                <button onClick={() => resetPin(r)}>Reset PIN</button>
+                                <button onClick={() => blokirSatu(r, !r.diblokir)}>{r.diblokir ? "Buka blokir" : "Blokir akun"}</button>
+                              </div>
+                            </details>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
               {!tampil.length && <p className="pd-kosong">Tidak ada data untuk filter ini.</p>}
