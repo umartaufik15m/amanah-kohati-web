@@ -1438,7 +1438,11 @@ button.pd-batang__b:hover .pd-batang__l { color: #2f7a35; }
 .pd-jdw__hari tr:last-child td { border-bottom: 0; }
 .pd-jdw__hari td:last-child { color: #5f6a63; white-space: nowrap; }
 
-.pd-jdw__hari tr.is-pulang td { text-decoration: line-through; color: #9aa39e !important; }
+.pd-jdw__hari td:first-child { font-weight: 600; color: #111a14; }
+.pd-jdw__hari td:nth-child(2) { color: #2b352f; }
+.pd-jdw__hari td:last-child { color: #2f7a35; font-weight: 600; }
+.pd-jdw__hari tr.is-pulang td { background: #f2f3f2; color: #b4bab6 !important; font-weight: 400 !important; text-decoration: line-through; text-decoration-color: #c2c7c4; }
+.pd-jdw__cek { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-right: 6px; border-radius: 50%; background: #cfd5d1; color: #fff; font-size: 10px; font-weight: 800; text-decoration: none; vertical-align: 1px; }
 .pd-jadwal .pd-kosong2 { margin: 0; }
 
 .pd-jadwal__judul { display: inline-flex; align-items: center; gap: 10px; }
@@ -1654,6 +1658,11 @@ button.pd-batang__b:hover .pd-batang__l { color: #2f7a35; }
 .pd-gelap .pd-jdw__hari th { border-bottom:1px solid #333835; }
 .pd-gelap .pd-jdw__hari td { border-bottom:1px solid #2f3531; color:#dae7df; }
 .pd-gelap .pd-jdw__hari td:last-child { color:#a5aea8; }
+.pd-gelap .pd-jdw__hari td:first-child { color:#e9f1eb; }
+.pd-gelap .pd-jdw__hari td:nth-child(2) { color:#d2dbd5; }
+.pd-gelap .pd-jdw__hari td:last-child { color:#96d99b; }
+.pd-gelap .pd-jdw__hari tr.is-pulang td { background:#202220; }
+.pd-gelap .pd-jdw__cek { background:#3c413d; }
 .pd-gelap .pd-jadwal__ikon { background:#1e2f1f; color:#96d99b; }
 .pd-gelap .pd-amanah2 { background:#161616; border:1px solid #3b413e; color:#bec7cf; }
 .pd-gelap .pd-amanah2.is-on { background:#1c2b1c; border-color:#394d3b; color:#96d99b; }

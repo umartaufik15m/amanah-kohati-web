@@ -791,7 +791,14 @@ export default function AdminPulang() {
                       <tbody>
                         {rows.map((r) => (
                           <tr key={r.wa} className={r.tiket?.status === "Berangkat" ? "is-pulang" : ""}>
-                            <td>{r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}`.trim() : r.nama}</td>
+                            <td>
+                              {r.tiket?.status === "Berangkat" && (
+                                <span className="pd-jdw__cek" aria-label="Sudah pulang">
+                                  ✓
+                                </span>
+                              )}
+                              {r.tiket?.namaKtp || r.nama}
+                            </td>
                             <td>{r.cabang.replace(/^Kohati (HMI )?Cabang /, "")}</td>
                             <td>{namaModa(modaEf(r.tiket))}</td>
                           </tr>
