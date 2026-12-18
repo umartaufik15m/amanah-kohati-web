@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { FormAkunBaru, FormTiketAdmin } from "./FormAdmin";
 import { BADKO_CABANG, PENGINAPAN, PENGINAPAN_LAIN, STATUS_PESERTA, STATUS_TIKET, TITIK_BERANGKAT, labelStatus } from "@/lib/pulang-data";
 
@@ -67,6 +67,42 @@ const waSpasi = (wa: string) => {
 };
 const nikSpasi = (n: string) => (n.length >= 8 ? `${n.slice(0, 4)} •••• •••• ${n.slice(-4)}` : n);
 const tujuanRingkas = (t: string) => t.split(",")[0].replace(/\s+[—–-]\s+/, " ").trim();
+
+type BarisBatang = { k: string; l: string; n: number; w: string; redup?: boolean; on?: boolean };
+function Batang({ judul, ket, baris, pilih }: { judul: string; ket?: string; baris: BarisBatang[]; pilih?: (k: string) => void }) {
+  const maks = Math.max(1, ...baris.map((b) => b.n));
+  return (
+    <div className="pd-batang">
+      <div className="pd-batang__h">
+        <h2>{judul}</h2>
+        {ket && <span>{ket}</span>}
+      </div>
+      {baris.map((b) => {
+        const isi = (
+          <>
+            <span className="pd-batang__l">
+              {b.l}
+              <b>{b.n}</b>
+            </span>
+            <span className="pd-batang__trek">
+              <i style={{ width: `${(b.n / maks) * 100}%`, background: b.w }} />
+            </span>
+          </>
+        );
+        const kls = `pd-batang__b ${b.redup || b.n === 0 ? "is-redup" : ""} ${b.on ? "is-on" : ""}`;
+        return pilih ? (
+          <button key={b.k} className={kls} onClick={() => pilih(b.k)}>
+            {isi}
+          </button>
+        ) : (
+          <div key={b.k} className={kls}>
+            {isi}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 const KEL_LABEL: Record<string, string> = { amanah: "Tim Amanah", koalisi: "Koalisi" };
 const dariSingkat = (id: string) => ({ pesawat: "Radin Inten", kapal: "Bakauheni", bus: "Rajabasa", travel: "Travel", lainnya: "Lainnya" })[id] ?? id;
@@ -578,24 +614,17 @@ export default function AdminPulang() {
     ["Ditolak", "Ditolak"],
     ["Batal", "Batal"],
   ];
+  const ALUR: [string, string, string][] = [
+    ["Terdaftar", "Menunggu verifikasi", "#e2b33c"],
+    ["Terverifikasi", "Terverifikasi", "#9bb7ea"],
+    ["Diproses", "Diproses", "#3b7be0"],
+    ["Tiket Terbit", "Tiket terbit", "#4caf50"],
+    ["Berangkat", "Dipulangkan", "#1f5d2a"],
+  ];
+  const selesai = (angka["Tiket Terbit"] ?? 0) + (angka["Berangkat"] ?? 0);
+  const nFilter = [f.tanggal, f.badko, f.cabang, f.dari, f.tujuan, f.peserta, f.penginapan, f.blokir, f.catatan, f.kelompok && f.kelompok !== "amanah" ? f.kelompok : ""].filter(Boolean).length;
   const nTab = (k: string) => (k === "" ? hitStatus.semua : (hitStatus[k] ?? 0));
   const persen = (n: number) => (angka.akun ? Math.round((n / angka.akun) * 100) : 0);
-  const KPI = [
-    { k: "", label: "Total peserta", n: angka.akun, sub: `${angka.tiket} sudah isi tiket` },
-    { k: "__belum", label: "Belum isi tiket", n: angka.akun - angka.tiket, sub: `${persen(angka.akun - angka.tiket)}% dari peserta`, warna: "abu" },
-    { k: "Terdaftar", label: "Menunggu verifikasi", n: angka["Terdaftar"] ?? 0, sub: "perlu dicek admin", warna: "kuning" },
-    { k: "__proses", label: "Sedang diproses", n: (angka["Terverifikasi"] ?? 0) + (angka["Diproses"] ?? 0), sub: `${angka["Terverifikasi"] ?? 0} terverifikasi · ${angka["Diproses"] ?? 0} diproses`, warna: "biru" },
-    { k: "__terbit", label: "Tiket terbit", n: (angka["Tiket Terbit"] ?? 0) + (angka["Berangkat"] ?? 0), sub: `${angka["Berangkat"] ?? 0} sudah dipulangkan`, warna: "hijau" },
-  ];
-  const SEG: [string, number, string][] = [
-    ["Sudah dipulangkan", angka["Berangkat"] ?? 0, "hijau-tua"],
-    ["Tiket terbit", angka["Tiket Terbit"] ?? 0, "hijau"],
-    ["Diproses", angka["Diproses"] ?? 0, "biru"],
-    ["Terverifikasi", angka["Terverifikasi"] ?? 0, "biru-muda"],
-    ["Menunggu verifikasi", angka["Terdaftar"] ?? 0, "kuning"],
-    ["Ditolak/Batal", (angka["Ditolak"] ?? 0) + (angka["Batal"] ?? 0), "merah"],
-    ["Belum isi", angka.akun - angka.tiket, "abu"],
-  ];
 
   return (
     <div className="pd-body" id="kepulangan">
@@ -607,136 +636,120 @@ export default function AdminPulang() {
         <>
           {!terbuka && <p className="pd-alert">Halaman /pulang masih tersembunyi untuk umum. Tambahkan env <b>PULANG_AKTIF = 1</b> di Vercel lalu Redeploy.</p>}
 
-          <div className="pd-alat">
-            <div className="pd-bar__l">
-              <span className={`pd-dot ${buka ? "is-on" : ""}`} /> Pendaftaran akun {buka ? "dibuka" : "ditutup"}
+          <div className="pd-kepala">
+            <div>
+              <h1 className="pd-judul1">Ringkasan pemulangan</h1>
+              <span className={`pd-statusbuka ${buka ? "is-on" : ""}`}>
+                <i /> Pendaftaran akun {buka ? "dibuka" : "ditutup"}
+              </span>
             </div>
-            <div className="pd-bar__r">
-              <button className="pd-btn" onClick={() => setFormAkun(true)}>
-                + Tambah peserta
+            <div className="pd-kepala__r">
+              <button className="pd-ikonbtn" onClick={muat} disabled={st === "muat"} title="Muat ulang" aria-label="Muat ulang">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={st === "muat" ? "pd-putar" : ""}><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" /></svg>
               </button>
-              <a href="/pulang" target="_blank" className="pd-btn pd-btn--ghost">
-                Buka /pulang ↗
+              <a href="/pulang" target="_blank" className="pd-btn2">
+                Buka /pulang <span aria-hidden="true">↗</span>
               </a>
-              <button className="pd-btn pd-btn--ghost" onClick={muat} disabled={st === "muat"}>
-                {st === "muat" ? "Memuat…" : "↻ Muat ulang"}
+              <button className="pd-btn2 pd-btn2--hijau" onClick={() => setFormAkun(true)}>
+                <span aria-hidden="true">+</span> Tambah peserta
               </button>
             </div>
           </div>
 
-          <section className="pd-kpi">
-            {KPI.map((c) => (
-              <button key={c.label} className={`pd-kpi__c pd-kpi__c--${c.warna ?? "netral"} ${f.status === c.k && c.k !== "" ? "is-on" : ""}`} onClick={() => setF((v) => ({ ...v, status: v.status === c.k ? "" : c.k }))}>
-                <span>{c.label}</span>
-                <b>{c.n}</b>
-                <small>{c.sub}</small>
-              </button>
-            ))}
+          <section className="pd-atas">
+            <div className="pd-total">
+              <span>Total peserta</span>
+              <b>{angka.akun}</b>
+              <p>
+                {angka.tiket} sudah isi tiket · {angka.akun - angka.tiket} belum
+              </p>
+              <div className="pd-total__sel">
+                <span>Tiket selesai</span>
+                <strong>
+                  {selesai} dari {angka.akun} · {persen(selesai)}%
+                </strong>
+              </div>
+              <div className="pd-total__bar">
+                <i style={{ width: `${persen(selesai)}%` }} />
+              </div>
+            </div>
+            <div className="pd-alur">
+              <div className="pd-alur__h">
+                <h2>Alur tiket</h2>
+                <span>Klik tahap untuk memfilter</span>
+              </div>
+              <div className="pd-alur__isi">
+                {ALUR.map(([k, l, w], i) => (
+                  <Fragment key={k}>
+                    {i > 0 && <span className="pd-alur__pan" aria-hidden="true">›</span>}
+                    <button className={`pd-alur__c ${f.status === k ? "is-on" : ""}`} style={{ ["--w" as string]: w }} onClick={() => setF((v) => ({ ...v, status: v.status === k ? "" : k }))}>
+                      <b>{angka[k] ?? 0}</b>
+                      <span>{l}</span>
+                      <small>{persen(angka[k] ?? 0)}%</small>
+                    </button>
+                  </Fragment>
+                ))}
+              </div>
+              <div className="pd-alur__kaki">
+                <button onClick={() => setF((v) => ({ ...v, status: v.status === "Ditolak" ? "" : "Ditolak" }))}>
+                  <b className="is-merah">{(angka["Ditolak"] ?? 0) + (angka["Batal"] ?? 0)}</b> ditolak/batal
+                </button>
+                <button onClick={() => setF((v) => ({ ...v, status: v.status === "__belum" ? "" : "__belum" }))}>
+                  <b>{angka.akun - angka.tiket}</b> belum isi
+                </button>
+              </div>
+            </div>
           </section>
 
-          <section className="pd-ringkas">
-            <div className="pd-card pd-kel">
-              <div className="pd-card__h">
-                <h2>Kelompok</h2>
-                <span className="pd-muted">hanya terlihat admin</span>
-              </div>
-              <div className="pd-angka">
-                {(
+          <section className="pd-ringkas2">
+            <Batang
+              judul="Kelompok"
+              ket="hanya admin"
+              baris={[
+                { k: "amanah", l: "Tim Amanah", n: ringkas.kel.amanah ?? 0, w: "#2f7a35", on: f.kelompok === "amanah" },
+                { k: "koalisi", l: "Koalisi", n: ringkas.kel.koalisi ?? 0, w: "#b23a6a", on: f.kelompok === "koalisi" },
+                { k: "__bukan", l: "Belum ditandai", n: ringkas.kel.__bukan ?? 0, w: "#9aa5ae", redup: true, on: f.kelompok === "__bukan" },
+              ]}
+              pilih={(k) => setF((v) => ({ ...v, kelompok: v.kelompok === k ? "" : k }))}
+            />
+            <Batang
+              judul="Asal peserta"
+              baris={[
+                { k: "cabang", l: "Cabang", n: ringkas.cabang, w: "#3b7be0" },
+                { k: "badko", l: "Badko", n: ringkas.badko, w: "#3b7be0" },
+              ]}
+            />
+            <Batang
+              judul="Status peserta"
+              baris={STATUS_PESERTA.map((x) => ({ k: x, l: x, n: ringkas.peserta[x] ?? 0, w: "#3b7be0", on: f.peserta === x })).sort((x, y) => y.n - x.n)}
+              pilih={(k) => setF((v) => ({ ...v, peserta: v.peserta === k ? "" : k }))}
+            />
+            <Batang
+              judul="Moda pulang"
+              ket="tanpa ditolak/batal"
+              baris={[
+                ...(
                   [
-                    ["amanah", "Tim Amanah"],
-                    ["koalisi", "Koalisi"],
-                    ["__bukan", "Belum ditandai"],
-                  ] as const
-                ).map(([k, l]) => (
-                  <button key={k} className={`pd-kel--${k} ${f.kelompok === k ? "is-on" : ""}`} onClick={() => setF((v) => ({ ...v, kelompok: v.kelompok === k ? "" : k }))}>
-                    <b>{ringkas.kel[k] ?? 0}</b>
-                    <span>{l}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="pd-card">
-              <div className="pd-card__h">
-                <h2>Asal peserta</h2>
-              </div>
-              <div className="pd-angka">
-                <div>
-                  <b>{ringkas.badko}</b>
-                  <span>Badko</span>
-                </div>
-                <div>
-                  <b>{ringkas.cabang}</b>
-                  <span>Cabang</span>
-                </div>
-              </div>
-            </div>
-            <div className="pd-card">
-              <div className="pd-card__h">
-                <h2>Status peserta</h2>
-                <span className="pd-muted">klik untuk memfilter</span>
-              </div>
-              <div className="pd-angka">
-                {STATUS_PESERTA.map((st) => (
-                  <button key={st} className={f.peserta === st ? "is-on" : ""} onClick={() => setF((v) => ({ ...v, peserta: v.peserta === st ? "" : st }))}>
-                    <b>{ringkas.peserta[st] ?? 0}</b>
-                    <span>{st}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="pd-card">
-              <div className="pd-card__h">
-                <h2>Moda pulang</h2>
-                <span className="pd-muted">tanpa tiket ditolak/batal</span>
-              </div>
-              <div className="pd-angka">
-                {(
-                  [
-                    ["pesawat", "✈ Pesawat"],
-                    ["kapal", "⛴ Kapal"],
-                    ["bus", "🚌 Bus"],
-                    ["travel", "🚐 Travel"],
+                    ["pesawat", "Pesawat"],
+                    ["kapal", "Kapal"],
+                    ["bus", "Bus"],
+                    ["travel", "Travel"],
                     ["lainnya", "Lainnya"],
                   ] as const
-                ).map(([k, l]) => (
-                  <button key={k} className={f.dari === k ? "is-on" : ""} onClick={() => setF((v) => ({ ...v, dari: v.dari === k ? "" : k }))}>
-                    <b>{ringkas.moda[k] ?? 0}</b>
-                    <span>{l}</span>
-                  </button>
-                ))}
-                <div className="pd-angka--abu">
-                  <b>{ringkas.moda.belum}</b>
-                  <span>Belum isi</span>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section className="pd-card">
-            <div className="pd-card__h">
-              <h2>Progres tiket</h2>
-              <span className="pd-muted">{angka.akun} peserta</span>
-            </div>
-            <div className="pd-prog" role="img" aria-label="Sebaran status tiket">
-              {SEG.filter((x) => x[1] > 0).map(([l, n, w]) => (
-                <span key={l} className={`pd-prog__s pd-w--${w}`} style={{ flexGrow: n }} title={`${l}: ${n}`} />
-              ))}
-            </div>
-            <ul className="pd-legend">
-              {SEG.map(([l, n, w]) => (
-                <li key={l}>
-                  <i className={`pd-w--${w}`} />
-                  {l} <b>{n}</b>
-                </li>
-              ))}
-            </ul>
+                )
+                  .map(([k, l]) => ({ k: k as string, l, n: ringkas.moda[k] ?? 0, w: "#2f7a35", on: f.dari === k }))
+                  .sort((x, y) => y.n - x.n),
+                { k: "__belum", l: "Belum isi", n: ringkas.moda.belum, w: "#9aa5ae", redup: true, on: f.status === "__belum" },
+              ]}
+              pilih={(k) => (k === "__belum" ? setF((v) => ({ ...v, status: v.status === k ? "" : k })) : setF((v) => ({ ...v, dari: v.dari === k ? "" : k })))}
+            />
           </section>
 
           {perTanggal.length > 0 && (
             <details className="pd-card pd-det pd-jadwal">
               <summary>
                 <b>Jadwal pulang per tanggal</b>
-                <span className="pd-muted">{perTanggal.length} tanggal · tampilkan</span>
+                <span className="pd-muted">{perTanggal.length} tanggal</span>
               </summary>
               <p className="pd-muted" style={{ margin: "0 0 8px" }}>
                 Pakai tanggal yang ditetapkan admin; jika belum, tanggal yang diajukan. Klik baris untuk memfilter.
@@ -776,7 +789,31 @@ export default function AdminPulang() {
             </details>
           )}
 
-          <h2 className="pd-judul2">Peserta</h2>
+          <div className="pd-kepala pd-kepala--psrt">
+            <h2 className="pd-judul1">Peserta</h2>
+            <label className="pd-cari pd-cari--atas">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+              </svg>
+              <input placeholder="Cari nama, kota, kamar" value={f.q} onChange={set("q")} />
+            </label>
+          </div>
+
+          <div className={`pd-amanah ${f.kelompok === "amanah" ? "is-on" : ""}`}>
+            <div>
+              <b>Hanya Tim Amanah</b>
+              <span>
+                Menampilkan <strong>{f.kelompok === "amanah" ? ringkas.kel.amanah ?? 0 : angka.akun}</strong> dari {angka.akun} peserta
+              </span>
+            </div>
+            <label className="pd-saklar">
+              <em>{f.kelompok === "amanah" ? "Aktif" : "Nonaktif"}</em>
+              <input type="checkbox" role="switch" checked={f.kelompok === "amanah"} onChange={(e) => setF((v) => ({ ...v, kelompok: e.target.checked ? "amanah" : "" }))} />
+              <i aria-hidden="true" />
+            </label>
+          </div>
+
           <section className="pd-card pd-card--data">
             <div className="pd-chips" role="tablist">
               {TAB.map(([k, l]) => (
@@ -787,22 +824,6 @@ export default function AdminPulang() {
             </div>
 
             <div className="pd-alat">
-              <label className="pd-cari">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-3.5-3.5" />
-                </svg>
-                <input placeholder="Cari nama, kota, kamar" value={f.q} onChange={set("q")} />
-              </label>
-              <label className="pd-urut">
-                <span>Urut</span>
-                <select value={urut} onChange={(e) => setUrut(e.target.value as typeof urut)} aria-label="Urutkan">
-                  <option value="tanggal">Tanggal pulang</option>
-                  <option value="nama">Nama</option>
-                  <option value="cabang">Badko & cabang</option>
-                  <option value="baru">Daftar terbaru</option>
-                </select>
-              </label>
               <span className="pd-jml">
                 <b>{tampil.length}</b> peserta
                 {Object.values(f).some(Boolean) && (
@@ -814,50 +835,58 @@ export default function AdminPulang() {
                   </>
                 )}
               </span>
-            </div>
-
-            <div className="pd-alat pd-alat--filter">
-              <select value={f.tanggal} onChange={set("tanggal")} aria-label="Tanggal pulang">
-                <option value="">Semua tanggal</option>
-                {opsi.tanggal.map(([k, n]) => (
-                  <option key={k} value={k}>
-                    {tglPendek(k)} ({n})
-                  </option>
-                ))}
-              </select>
-              <select value={f.badko} onChange={(e) => setF((v) => ({ ...v, badko: e.target.value, cabang: "" }))} aria-label="Badko">
-                <option value="">Semua badko</option>
-                {opsi.badko.map(([k, n]) => (
-                  <option key={k} value={k}>
-                    {k.replace(/^Kohati Badko /, "")} ({n})
-                  </option>
-                ))}
-              </select>
-              <select value={f.cabang} onChange={set("cabang")} aria-label="Cabang">
-                <option value="">Semua cabang</option>
-                {opsi.cabang.map(([k, n]) => (
-                  <option key={k} value={k}>
-                    {k.replace(/^Kohati (HMI )?Cabang /, "")} ({n})
-                  </option>
-                ))}
-              </select>
-              <select value={f.dari} onChange={set("dari")} aria-label="Titik berangkat">
-                <option value="">Semua moda</option>
-                {TITIK_BERANGKAT.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {dariSingkat(t.id)}
-                  </option>
-                ))}
-              </select>
-              <select value={f.kelompok} onChange={set("kelompok")} aria-label="Kelompok">
-                <option value="">Semua kelompok</option>
-                <option value="amanah">Tim Amanah</option>
-                <option value="koalisi">Koalisi</option>
-                <option value="__bukan">Belum ditandai</option>
-              </select>
-              <details className="pd-more">
-                <summary>Filter lain</summary>
-                <div>
+              <div className="pd-alat__r">
+                <label className="pd-urut">
+                  <select value={urut} onChange={(e) => setUrut(e.target.value as typeof urut)} aria-label="Urutkan">
+                    <option value="tanggal">Urut: tanggal pulang</option>
+                    <option value="nama">Urut: nama</option>
+                    <option value="cabang">Urut: badko & cabang</option>
+                    <option value="baru">Urut: daftar terbaru</option>
+                  </select>
+                </label>
+                <details className="pd-dd">
+                  <summary>
+                    Filter{nFilter > 0 && <em>{nFilter}</em>} <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                  </summary>
+                  <div className="pd-dd__isi pd-dd__isi--filter">
+                  <select value={f.tanggal} onChange={set("tanggal")} aria-label="Tanggal pulang">
+                    <option value="">Semua tanggal</option>
+                    {opsi.tanggal.map(([k, n]) => (
+                      <option key={k} value={k}>
+                        {tglPendek(k)} ({n})
+                      </option>
+                    ))}
+                  </select>
+                  <select value={f.badko} onChange={(e) => setF((v) => ({ ...v, badko: e.target.value, cabang: "" }))} aria-label="Badko">
+                    <option value="">Semua badko</option>
+                    {opsi.badko.map(([k, n]) => (
+                      <option key={k} value={k}>
+                        {k.replace(/^Kohati Badko /, "")} ({n})
+                      </option>
+                    ))}
+                  </select>
+                  <select value={f.cabang} onChange={set("cabang")} aria-label="Cabang">
+                    <option value="">Semua cabang</option>
+                    {opsi.cabang.map(([k, n]) => (
+                      <option key={k} value={k}>
+                        {k.replace(/^Kohati (HMI )?Cabang /, "")} ({n})
+                      </option>
+                    ))}
+                  </select>
+                  <select value={f.dari} onChange={set("dari")} aria-label="Titik berangkat">
+                    <option value="">Semua moda</option>
+                    {TITIK_BERANGKAT.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {dariSingkat(t.id)}
+                      </option>
+                    ))}
+                  </select>
+                  <select value={f.kelompok} onChange={set("kelompok")} aria-label="Kelompok">
+                    <option value="">Semua kelompok</option>
+                    <option value="amanah">Tim Amanah</option>
+                    <option value="koalisi">Koalisi</option>
+                    <option value="__bukan">Belum ditandai</option>
+                  </select>
                   <input placeholder="Tujuan (mis. CGK)" value={f.tujuan} onChange={set("tujuan")} />
                   <select value={f.peserta} onChange={set("peserta")}>
                     <option value="">Semua status peserta</option>
@@ -878,29 +907,27 @@ export default function AdminPulang() {
                   <label>
                     <input type="checkbox" checked={!!f.catatan} onChange={(e) => setF((v) => ({ ...v, catatan: e.target.checked ? "1" : "" }))} /> Ada catatan peserta
                   </label>
-                </div>
-              </details>
-            </div>
-
-            <div className="pd-alat pd-alat--unduh">
-              <div className="pd-unduh">
-                <span className="pd-unduh__l">Unduh</span>
-                <button onClick={() => eksporPdf(pakaiNik, false)}>
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> PDF ({pilih.size || tampil.length})
+                  </div>
+                </details>
+                <details className="pd-dd">
+                  <summary>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> Unduh <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                  </summary>
+                  <div className="pd-dd__isi">
+                    <button onClick={() => eksporPdf(pakaiNik, false)}>
+                      PDF ({pilih.size || tampil.length})
+                    </button>
+                    <button onClick={eksporTanpaNik}>Laporan CSV</button>
+                    <button onClick={ekspor}>Manifest + NIK ({pilih.size || tampil.length})</button>
+                    <label>
+                      <input type="checkbox" checked={pakaiNik} onChange={(e) => setPakaiNik(e.target.checked)} /> Sertakan NIK di PDF
+                    </label>
+                  </div>
+                </details>
+                <button className="pd-transport" onClick={() => eksporPdf(pakaiNik, true)}>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> PDF transportasi
                 </button>
-                <button onClick={eksporTanpaNik}>
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> Laporan CSV
-                </button>
-                <button onClick={ekspor}>
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> Manifest + NIK ({pilih.size || tampil.length})
-                </button>
-                <label className="pd-unduh__cek">
-                  <input type="checkbox" checked={pakaiNik} onChange={(e) => setPakaiNik(e.target.checked)} /> Sertakan NIK
-                </label>
               </div>
-              <button className="pd-transport" onClick={() => eksporPdf(pakaiNik, true)}>
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> PDF transportasi
-              </button>
             </div>
 
             {pesan && <p className="pd-ok">{pesan}</p>}
@@ -980,10 +1007,17 @@ export default function AdminPulang() {
                         <td>
                           {t ? (
                             <div className="pd-jln">
-                              <small>{ditetapkan ? "Rute ditetapkan" : "Rute diajukan"}</small>
-                              <b>
-                                {dariSingkat(modaEf(t))} <i>→</i> {tujuanRingkas(tujuanEf(t)) || "-"}
-                              </b>
+                              <div className={ditetapkan ? "pd-rute is-tetap" : "pd-rute"}>
+                                <small>
+                                  {ditetapkan && (
+                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                                  )}
+                                  {ditetapkan ? "Rute ditetapkan" : "Rute diajukan"}
+                                </small>
+                                <b>
+                                  {dariSingkat(modaEf(t))} <i>→</i> {tujuanRingkas(tujuanEf(t)) || "-"}
+                                </b>
+                              </div>
                               {(ditetapkan || t.catatan) && (
                                 <div className="pd-riwayat">
                                   <strong>{ditetapkan ? "Riwayat pengajuan" : "Catatan peserta"}</strong>
