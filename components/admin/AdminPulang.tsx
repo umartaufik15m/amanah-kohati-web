@@ -806,6 +806,17 @@ export default function AdminPulang() {
 
           <div className="pd-kepala pd-kepala--psrt">
             <h2 className="pd-judul1">Peserta</h2>
+            <div className="pd-kepala__alat">
+            <label className={`pd-amanah2 ${f.kelompok === "amanah" ? "is-on" : ""}`} title="Tampilkan hanya peserta yang ditandai Tim Amanah">
+              <input type="checkbox" role="switch" checked={f.kelompok === "amanah"} onChange={(e) => setF((v) => ({ ...v, kelompok: e.target.checked ? "amanah" : "" }))} />
+              <i aria-hidden="true" />
+              Hanya Tim Amanah
+              {f.kelompok === "amanah" && (
+                <em>
+                  {ringkas.kel.amanah ?? 0}/{angka.akun}
+                </em>
+              )}
+            </label>
             <label className="pd-cari pd-cari--atas">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
@@ -813,20 +824,7 @@ export default function AdminPulang() {
               </svg>
               <input placeholder="Cari nama, kota, kamar" value={f.q} onChange={set("q")} />
             </label>
-          </div>
-
-          <div className={`pd-amanah ${f.kelompok === "amanah" ? "is-on" : ""}`}>
-            <div>
-              <b>Hanya Tim Amanah</b>
-              <span>
-                Menampilkan <strong>{f.kelompok === "amanah" ? ringkas.kel.amanah ?? 0 : angka.akun}</strong> dari {angka.akun} peserta
-              </span>
             </div>
-            <label className="pd-saklar">
-              <em>{f.kelompok === "amanah" ? "Aktif" : "Nonaktif"}</em>
-              <input type="checkbox" role="switch" checked={f.kelompok === "amanah"} onChange={(e) => setF((v) => ({ ...v, kelompok: e.target.checked ? "amanah" : "" }))} />
-              <i aria-hidden="true" />
-            </label>
           </div>
 
           <section className="pd-card pd-card--data">

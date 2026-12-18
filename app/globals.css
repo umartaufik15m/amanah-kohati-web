@@ -1444,6 +1444,18 @@ button.pd-batang__b:hover .pd-batang__l { color: #2f7a35; }
 .pd-jadwal__judul { display: inline-flex; align-items: center; gap: 10px; }
 .pd-jadwal__ikon { width: 32px; height: 32px; border-radius: 9px; background: #e5f3e6; color: #2f7a35; display: grid; place-items: center; }
 
+.pd-kepala__alat { display: flex; align-items: center; gap: 10px; flex: 0 1 560px; justify-content: flex-end; flex-wrap: wrap; }
+.pd-kepala__alat .pd-cari--atas { flex: 1 1 260px !important; }
+.pd-amanah2 { position: relative; display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 14px; border-radius: 10px; background: #fff; border: 1px solid #d6ddd9; font-size: 14px; font-weight: 600; color: #39434c; cursor: pointer; white-space: nowrap; }
+.pd-amanah2.is-on { background: #eaf5ea; border-color: #bfe0c2; color: #2f7a35; }
+.pd-amanah2 input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pd-amanah2 i { width: 34px; height: 20px; border-radius: 99px; background: #cfd6d2; position: relative; transition: background .15s; }
+.pd-amanah2 i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.pd-amanah2 input:checked + i { background: #2f7a35; }
+.pd-amanah2 input:checked + i::after { transform: translateX(14px); }
+.pd-amanah2 input:focus-visible + i { outline: 2px solid #2f7a35; outline-offset: 2px; }
+.pd-amanah2 em { font-style: normal; font-size: 12px; font-weight: 700; background: #2f7a35; color: #fff; border-radius: 99px; padding: 1px 8px; }
+
 /* ===== Admin terang: latar lebih gelap biar kartu kontras ===== */
 .pd { background: #dde3e0; }
 .pd-top { background: #fff; }
@@ -1643,6 +1655,10 @@ button.pd-batang__b:hover .pd-batang__l { color: #2f7a35; }
 .pd-gelap .pd-jdw__hari td { border-bottom:1px solid #2f3531; color:#dae7df; }
 .pd-gelap .pd-jdw__hari td:last-child { color:#a5aea8; }
 .pd-gelap .pd-jadwal__ikon { background:#1e2f1f; color:#96d99b; }
+.pd-gelap .pd-amanah2 { background:#161616; border:1px solid #3b413e; color:#bec7cf; }
+.pd-gelap .pd-amanah2.is-on { background:#1c2b1c; border-color:#394d3b; color:#96d99b; }
+.pd-gelap .pd-amanah2 i { background:#3b413d; }
+.pd-gelap .pd-amanah2 i::after { background:#161616; }
 .pd-gelap { background:#2f3432; }
 .pd-gelap .pd-top { background:#161616; }
 .pd-gelap .pd-tabel--v2 thead th { background:#1e2120 !important; color:#a5aea8 !important; border-bottom:1px solid #373c39 !important; }
