@@ -106,6 +106,7 @@ function Batang({ judul, ket, baris, pilih }: { judul: string; ket?: string; bar
 
 const KEL_LABEL: Record<string, string> = { amanah: "Tim Amanah", koalisi: "Koalisi" };
 const dariSingkat = (id: string) => ({ pesawat: "Radin Inten", kapal: "Bakauheni", bus: "Rajabasa", travel: "Travel", lainnya: "Lainnya" })[id] ?? id;
+const namaModa = (id: string) => ({ pesawat: "Pesawat", kapal: "Kapal", bus: "Bus", travel: "Travel", lainnya: "Lainnya" })[id] ?? id;
 const tglPendek = (d: string) => (d ? new Date(d + "T00:00:00+07:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" }) : "-");
 const tglEfektif = (t: Tiket | null) => t?.tanggalTetap || t?.tanggal || "";
 const modaEf = (t: Tiket | null) => t?.modaTetap || t?.dari || "";
@@ -186,7 +187,7 @@ export default function AdminPulang() {
   }, []);
 
 
-  const dasar = useMemo(() => {
+  const dasarTanpaTgl = useMemo(() => {
     const q = f.q.toLowerCase();
     return data.filter((r) => {
       const t = r.tiket;
@@ -200,10 +201,10 @@ export default function AdminPulang() {
       if (f.catatan && !t?.catatan) return false;
       if (f.dari && modaEf(t) !== f.dari) return false;
       if (f.tujuan && !tujuanEf(t).toLowerCase().includes(f.tujuan.toLowerCase())) return false;
-      if (f.tanggal && tglEfektif(t) !== f.tanggal) return false;
       return true;
     });
-  }, [data, f]);
+  }, [data, f.q, f.blokir, f.kelompok, f.peserta, f.badko, f.cabang, f.penginapan, f.catatan, f.dari, f.tujuan]);
+  const dasar = useMemo(() => (f.tanggal ? dasarTanpaTgl.filter((r) => tglEfektif(r.tiket) === f.tanggal) : dasarTanpaTgl), [dasarTanpaTgl, f.tanggal]);
 
   const tampil = useMemo(() => {
     const out = dasar.filter((r) => (f.status === "__belum" ? !r.tiket : f.status === "__proses" ? r.tiket?.status === "Diproses" || r.tiket?.status === "Terverifikasi" : f.status === "__terbit" ? r.tiket?.status === "Tiket Terbit" || r.tiket?.status === "Berangkat" : !f.status || r.tiket?.status === f.status));
@@ -221,19 +222,18 @@ export default function AdminPulang() {
     return c;
   }, [dasar]);
 
-  const perTanggal = useMemo(() => {
-    const m = new Map<string, Record<string, number>>();
-    for (const r of dasar) {
+  const daftarTanggal = useMemo(() => {
+    const m = new Map<string, Baris[]>();
+    for (const r of dasarTanpaTgl) {
       const t = r.tiket;
       if (!t || t.status === "Ditolak" || t.status === "Batal") continue;
       const k = tglEfektif(t);
-      const v = m.get(k) ?? { pesawat: 0, kapal: 0, bus: 0, travel: 0, lainnya: 0, total: 0 };
-      v[modaEf(t)] = (v[modaEf(t)] ?? 0) + 1;
-      v.total++;
-      m.set(k, v);
+      m.set(k, [...(m.get(k) ?? []), r]);
     }
+    for (const v of m.values()) v.sort((a, b) => `${modaEf(a.tiket)}|${a.nama}`.localeCompare(`${modaEf(b.tiket)}|${b.nama}`));
     return [...m.entries()].sort((a, b) => (a[0] || "9").localeCompare(b[0] || "9"));
-  }, [dasar]);
+  }, [dasarTanpaTgl]);
+
 
   const opsi = useMemo(() => {
     const hitung = (ambil: (r: Baris) => string | undefined, sumber: Baris[]) => {
@@ -623,7 +623,15 @@ export default function AdminPulang() {
     ["Berangkat", "Dipulangkan", "#1f5d2a"],
   ];
   const selesai = (angka["Tiket Terbit"] ?? 0) + (angka["Berangkat"] ?? 0);
-  const nFilter = [f.tanggal, f.badko, f.cabang, f.dari, f.tujuan, f.peserta, f.penginapan, f.blokir, f.catatan, f.kelompok && f.kelompok !== "amanah" ? f.kelompok : ""].filter(Boolean).length;
+  const nFilter = [f.badko, f.cabang, f.dari, f.tujuan, f.peserta, f.penginapan, f.blokir, f.catatan, f.kelompok && f.kelompok !== "amanah" ? f.kelompok : ""].filter(Boolean).length;
+  const hitTgl = (() => {
+    const m = new Map<string, number>();
+    for (const r of dasarTanpaTgl) {
+      const k = tglEfektif(r.tiket);
+      if (k) m.set(k, (m.get(k) ?? 0) + 1);
+    }
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  })();
   const nTab = (k: string) => (k === "" ? hitStatus.semua : (hitStatus[k] ?? 0));
   const persen = (n: number) => (angka.akun ? Math.round((n / angka.akun) * 100) : 0);
 
@@ -746,46 +754,42 @@ export default function AdminPulang() {
             />
           </section>
 
-          {perTanggal.length > 0 && (
+          {daftarTanggal.length > 0 && (
             <details className="pd-card pd-det pd-jadwal">
               <summary>
                 <b>Jadwal pulang per tanggal</b>
-                <span className="pd-muted">{perTanggal.length} tanggal</span>
+                <span className="pd-muted">{daftarTanggal.length} tanggal</span>
               </summary>
-              <p className="pd-muted" style={{ margin: "0 0 8px" }}>
-                Pakai tanggal yang ditetapkan admin; jika belum, tanggal yang diajukan. Klik baris untuk memfilter.
+              <p className="pd-muted" style={{ margin: "0 0 10px" }}>
+                Pakai tanggal yang ditetapkan admin; jika belum, tanggal yang diajukan. Tanpa tiket ditolak/batal.
               </p>
-              <div className="pd-scroll">
-                <table className="pd-mini">
-                  <thead>
-                    <tr>
-                      <th>Tanggal</th>
-                      <th>✈ Pesawat</th>
-                      <th>⛴ Kapal</th>
-                      <th>🚌 Bus</th>
-                      <th>🚐 Travel</th>
-                      <th>Lainnya</th>
-                      <th>Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {perTanggal.map(([tgl, v]) => (
-                      <tr key={tgl || "kosong"} className={f.tanggal === tgl && tgl ? "is-on" : ""} onClick={() => setF((x) => ({ ...x, tanggal: x.tanggal === tgl ? "" : tgl }))}>
-                        <td>
-                          <b>{tgl ? new Date(tgl + "T00:00:00+07:00").toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" }) : "Tanpa tanggal"}</b>
-                        </td>
-                        <td>{v.pesawat || "–"}</td>
-                        <td>{v.kapal || "–"}</td>
-                        <td>{v.bus || "–"}</td>
-                        <td>{v.travel || "–"}</td>
-                        <td>{v.lainnya || "–"}</td>
-                        <td>
-                          <b>{v.total}</b>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="pd-jdw">
+                {daftarTanggal.map(([tg, rows]) => (
+                  <section key={tg || "kosong"} className="pd-jdw__hari">
+                    <h3>
+                      {tg ? new Date(tg + "T00:00:00+07:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" }) : "Tanpa tanggal"}
+                      <span>{rows.length} orang</span>
+                    </h3>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Nama</th>
+                          <th>Cabang</th>
+                          <th>Moda</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((r) => (
+                          <tr key={r.wa}>
+                            <td>{r.tiket ? `${r.tiket.gelar} ${r.tiket.namaKtp}`.trim() : r.nama}</td>
+                            <td>{r.cabang.replace(/^Kohati (HMI )?Cabang /, "")}</td>
+                            <td>{namaModa(modaEf(r.tiket))}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </section>
+                ))}
               </div>
             </details>
           )}
@@ -816,12 +820,27 @@ export default function AdminPulang() {
           </div>
 
           <section className="pd-card pd-card--data">
-            <div className="pd-chips" role="tablist">
-              {TAB.map(([k, l]) => (
-                <button key={k || "semua"} role="tab" aria-selected={f.status === k} data-st={k || "semua"} className={f.status === k ? "is-on" : ""} onClick={() => setF((v) => ({ ...v, status: k }))}>
-                  {l} <span>{nTab(k)}</span>
+            <div className="pd-atasan">
+              <label className="pd-stsel">
+                <span>Status tiket</span>
+                <select value={f.status} onChange={(e) => setF((v) => ({ ...v, status: e.target.value }))} data-st={f.status || "semua"}>
+                  {TAB.map(([k, l]) => (
+                    <option key={k || "semua"} value={k}>
+                      {l} ({nTab(k)})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="pd-tgl" role="group" aria-label="Tanggal pulang">
+                <button className={!f.tanggal ? "is-on" : ""} onClick={() => setF((v) => ({ ...v, tanggal: "" }))}>
+                  Semua tanggal
                 </button>
-              ))}
+                {hitTgl.map(([k, n]) => (
+                  <button key={k} className={f.tanggal === k ? "is-on" : ""} onClick={() => setF((v) => ({ ...v, tanggal: v.tanggal === k ? "" : k }))}>
+                    {tglPendek(k)} <span>{n}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="pd-alat">
@@ -850,14 +869,6 @@ export default function AdminPulang() {
                     Filter{nFilter > 0 && <em>{nFilter}</em>} <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
                   </summary>
                   <div className="pd-dd__isi pd-dd__isi--filter">
-                  <select value={f.tanggal} onChange={set("tanggal")} aria-label="Tanggal pulang">
-                    <option value="">Semua tanggal</option>
-                    {opsi.tanggal.map(([k, n]) => (
-                      <option key={k} value={k}>
-                        {tglPendek(k)} ({n})
-                      </option>
-                    ))}
-                  </select>
                   <select value={f.badko} onChange={(e) => setF((v) => ({ ...v, badko: e.target.value, cabang: "" }))} aria-label="Badko">
                     <option value="">Semua badko</option>
                     {opsi.badko.map(([k, n]) => (
