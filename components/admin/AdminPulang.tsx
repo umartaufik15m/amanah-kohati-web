@@ -68,6 +68,52 @@ const waSpasi = (wa: string) => {
 const nikSpasi = (n: string) => (n.length >= 8 ? `${n.slice(0, 4)} •••• •••• ${n.slice(-4)}` : n);
 const tujuanRingkas = (t: string) => t.split(",")[0].replace(/\s+[—–-]\s+/, " ").trim();
 
+const BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+function Kalender({ tanggal, pilih, ubah }: { tanggal: string[]; pilih: string; ubah: (t: string) => void }) {
+  const ada = new Set(tanggal);
+  const awal = pilih || tanggal.find((t) => t >= new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)) || tanggal[tanggal.length - 1] || new Date().toISOString().slice(0, 10);
+  const [blnPilih, setBln] = useState<string | null>(null);
+  const bln = blnPilih ?? awal.slice(0, 7);
+  const [y, m] = bln.split("-").map(Number);
+  const hari1 = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+  const jml = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const geser = (d: number) => {
+    const t = new Date(Date.UTC(y, m - 1 + d, 1));
+    setBln(t.toISOString().slice(0, 7));
+  };
+  const sel: (string | null)[] = [...Array(hari1).fill(null), ...Array.from({ length: jml }, (_, i) => `${bln}-${String(i + 1).padStart(2, "0")}`)];
+  return (
+    <div className="pd-kal">
+      <div className="pd-kal__h">
+        <button onClick={() => geser(-1)} aria-label="Bulan sebelumnya">‹</button>
+        <b>
+          {BULAN[m - 1]} {y}
+        </b>
+        <button onClick={() => geser(1)} aria-label="Bulan berikutnya">›</button>
+      </div>
+      <div className="pd-kal__g">
+        {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((h) => (
+          <span key={h} className="pd-kal__hr">
+            {h}
+          </span>
+        ))}
+        {sel.map((d, i) =>
+          d ? (
+            <button key={d} disabled={!ada.has(d)} className={`${pilih === d ? "is-on" : ""} ${ada.has(d) ? "is-ada" : ""}`} onClick={() => ubah(pilih === d ? "" : d)} aria-pressed={pilih === d}>
+              {Number(d.slice(8))}
+            </button>
+          ) : (
+            <span key={"k" + i} />
+          ),
+        )}
+      </div>
+      <button className={`pd-kal__semua ${!pilih ? "is-on" : ""}`} onClick={() => ubah("")}>
+        Semua tanggal
+      </button>
+    </div>
+  );
+}
+
 type BarisBatang = { k: string; l: string; n: number; w: string; redup?: boolean; on?: boolean };
 function Batang({ judul, ket, baris, pilih }: { judul: string; ket?: string; baris: BarisBatang[]; pilih?: (k: string) => void }) {
   const maks = Math.max(1, ...baris.map((b) => b.n));
@@ -836,26 +882,18 @@ export default function AdminPulang() {
 
           <section className="pd-card pd-card--data">
             <div className="pd-atasan">
-              <label className="pd-stsel">
-                <span>Status tiket</span>
-                <select value={f.status} onChange={(e) => setF((v) => ({ ...v, status: e.target.value }))} data-st={f.status || "semua"}>
-                  {TAB.map(([k, l]) => (
-                    <option key={k || "semua"} value={k}>
-                      {l} ({nTab(k)})
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="pd-tgl" role="group" aria-label="Tanggal pulang">
-                <button className={!f.tanggal ? "is-on" : ""} onClick={() => setF((v) => ({ ...v, tanggal: "" }))}>
-                  Semua tanggal
-                </button>
-                {hitTgl.map(([k, n]) => (
-                  <button key={k} className={f.tanggal === k ? "is-on" : ""} onClick={() => setF((v) => ({ ...v, tanggal: v.tanggal === k ? "" : k }))}>
-                    {tglPendek(k)} <span>{n}</span>
+              <div className="pd-stik" role="tablist" aria-label="Status tiket">
+                {TAB.map(([k, l]) => (
+                  <button key={k || "semua"} role="tab" aria-selected={f.status === k} data-st={k || "semua"} className={f.status === k ? "is-on" : ""} onClick={() => setF((v) => ({ ...v, status: k }))}>
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d={k === "" ? "M4 6h16M4 12h16M4 18h16" : (IKON_STATUS[k === "__belum" ? "" : k] ?? IKON_STATUS[""])} />
+                    </svg>
+                    {l}
+                    <span>{nTab(k)}</span>
                   </button>
                 ))}
               </div>
+              <Kalender tanggal={hitTgl.map(([k]) => k)} pilih={f.tanggal} ubah={(t) => setF((v) => ({ ...v, tanggal: t }))} />
             </div>
 
             <div className="pd-alat">
