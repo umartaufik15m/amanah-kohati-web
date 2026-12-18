@@ -6,7 +6,7 @@ import LaporanTransportasi from "@/components/admin/LaporanTransportasi";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Laporan Transportasi Kepulangan",
+  title: "Laporan Jadwal Kepulangan",
   robots: { index: false, follow: false },
 };
 

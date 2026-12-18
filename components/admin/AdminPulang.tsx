@@ -665,6 +665,10 @@ export default function AdminPulang() {
     }
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   })();
+  const linkLaporan = (() => {
+    const q = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== "status" && k !== "tanggal") as [string, string][]);
+    return q.size ? `?${q}` : "";
+  })();
   const nTab = (k: string) => (k === "" ? hitStatus.semua : (hitStatus[k] ?? 0));
   const persen = (n: number) => (angka.akun ? Math.round((n / angka.akun) * 100) : 0);
 
@@ -794,8 +798,12 @@ export default function AdminPulang() {
                   <span className="pd-jadwal__ikon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z" /><path d="M14 6v2M14 11v2M14 16v2" /></svg>
                   </span>
-                  Jadwal pulang per tanggal
+                  Jadwal kepulangan
                 </b>
+                <a className="pd-unduhlap" href={`/admin/laporan${linkLaporan}`} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>
+                  Unduh laporan
+                </a>
                 <span className="pd-muted">{daftarTanggal.length ? `${daftarTanggal.length} tanggal` : "belum ada"}</span>
               </summary>
               <p className="pd-muted" style={{ margin: "0 0 10px" }}>
@@ -1015,13 +1023,7 @@ export default function AdminPulang() {
                     </label>
                   </div>
                 </details>
-                <button
-                  className="pd-transport"
-                  onClick={() => {
-                    const q = new URLSearchParams(Object.entries(f).filter(([k, v]) => v && k !== "status") as [string, string][]);
-                    window.open(`/admin/laporan${q.size ? `?${q}` : ""}`, "_blank", "noopener");
-                  }}
-                >
+                <button className="pd-transport" onClick={() => eksporPdf(pakaiNik, true)}>
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg> PDF transportasi
                 </button>
               </div>
