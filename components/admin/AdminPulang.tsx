@@ -277,7 +277,7 @@ export default function AdminPulang() {
       const k = tglEfektif(t);
       m.set(k, [...(m.get(k) ?? []), r]);
     }
-    const kunci = (r: Baris) => `${r.badko}|${modaEf(r.tiket)}|${r.tiket?.status === "Berangkat" ? 1 : 0}|${r.nama}`;
+    const kunci = (r: Baris) => `${r.cabang.replace(/^Kohati (HMI )?Cabang /, "")}|${modaEf(r.tiket)}|${r.tiket?.status === "Berangkat" ? 1 : 0}|${r.nama}`;
     for (const v of m.values()) v.sort((a, b) => kunci(a).localeCompare(kunci(b)));
     return [...m.entries()].sort((a, b) => (a[0] || "9").localeCompare(b[0] || "9"));
   }, [dasarTanpaTgl]);
@@ -836,13 +836,8 @@ export default function AdminPulang() {
                         </tr>
                       </thead>
                       <tbody>
-                        {rows.map((r, i) => (
+                        {rows.map((r) => (
                           <Fragment key={r.wa}>
-                          {(i === 0 || rows[i - 1].badko !== r.badko) && (
-                            <tr className="pd-jdw__badko">
-                              <td colSpan={3}>{r.badko.replace(/^Kohati Badko /, "Badko ")}</td>
-                            </tr>
-                          )}
                           <tr className={r.tiket?.status === "Berangkat" ? "is-pulang" : ""}>
                             <td>
                               {r.tiket?.status === "Berangkat" && (
